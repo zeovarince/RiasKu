@@ -9,6 +9,7 @@
 
 <br/><br/>
 
+[![Live Website](https://img.shields.io/badge/LIVE-riasku.web.id-7a2e4d?style=for-the-badge)](https://riasku.web.id)
 [![Release](https://img.shields.io/badge/Release-v1.0.1-9c4a63?style=for-the-badge)](https://github.com/zeovarince/RiasKu/releases)
 [![Laravel](https://img.shields.io/badge/Laravel-13.17-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](backend-api/composer.json)
 [![Vue.js](https://img.shields.io/badge/Vue-3.5_PWA-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white)](frontend/package.json)
@@ -17,6 +18,7 @@
 
 <br/>
 
+[**🌐 Live Website (riasku.web.id)**](https://riasku.web.id) &bull;
 [Ekosistem 3D](#-ekosistem-3d-riasku) &bull;
 [Fitur Utama](#-fitur-utama) &bull;
 [Arsitektur](#-arsitektur--aliran-data) &bull;
@@ -31,6 +33,8 @@
 **RiasKu** adalah platform e-commerce kosmetik dan layanan tata rias Surabaya berbasis **Monorepo** yang memisahkan frontend **Vue 3.5 + Vite 8 (Mobile-First PWA)** dan backend **Laravel 13 REST API** dalam satu repositori. Seluruh alur belanja dan operasional toko berjalan *end-to-end* terhadap API dan database relasional nyata—mulai dari etalase katalog WebP, keranjang sinkronisasi dua arah, ongkir otomatis 85 zona, pembayaran **Midtrans Core API** & **COD khusus Kota Surabaya**, **Pre-Order 1–6 hari**, **Asisten AI multi-sesi**, hingga panel admin dengan **scan barcode BPOM 2D/EAN-13**.
 
 > [!TIP]
+> **Website Sudah Live:** RiasKu aktif di produksi dan dapat langsung diakses melalui [**https://riasku.web.id**](https://riasku.web.id).
+>
 > **Status Proyek (`Release v1.0.1`):** Seluruh modul Sprint 2–5 telah terintegrasi penuh ke `main` dengan **20 migrasi database**, **24 API controller**, **25 halaman Vue**, **166 automated Pest tests**, dan **0 error/warning** pada *production build*. Untuk panduan penguji QA & sinkronisasi lokal, buka [`docs/PANDUAN-SPRINT-PPL.md`](docs/PANDUAN-SPRINT-PPL.md).
 
 ---
