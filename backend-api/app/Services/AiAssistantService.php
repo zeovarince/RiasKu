@@ -415,7 +415,7 @@ class AiAssistantService
                         history: $history,
                         systemPrompt: $systemPrompt,
                         extraHeaders: [
-                            'HTTP-Referer' => (string) config('app.frontend_url', config('app.url', 'http://localhost:5173')),
+                            'HTTP-Referer' => (string) config('services.frontend_url', config('app.url', 'http://localhost:5173')),
                             'X-Title' => 'RiasKu Beauty Assistant',
                         ],
                         timeoutSeconds: $callTimeout,
