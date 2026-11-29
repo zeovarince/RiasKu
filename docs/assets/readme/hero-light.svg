@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t-light d-light">
+  <title id="t-light">RiasKu — Beauty &amp; Makeup Studio Surabaya</title>
+  <desc id="d-light">Banner statis RiasKu Monorepo Vue 3.5 PWA dan Laravel 13 REST API.</desc>
+  <defs>
+    <linearGradient id="bg-light" x1="0" y1="0" x2="1200" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffaf8"/>
+      <stop offset="100%" stop-color="#fae3ea"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="1184" height="344" rx="26" fill="url(#bg-light)" stroke="#edd8dd" stroke-width="1.5"/>
+  <rect x="52" y="42" width="320" height="34" rx="17" fill="#f7e2e8"/>
+  <circle cx="72" cy="59" r="5" fill="#34c77b"/>
+  <text x="86" y="64" fill="#9c4a63" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="14" font-weight="700" letter-spacing="1.2">STUDIO RIAS SURABAYA · v1.0.1</text>
+  <text x="52" y="158" fill="#3f2630" font-family="Georgia,serif" font-size="76" font-weight="700">RiasKu<tspan fill="#9c4a63">.</tspan></text>
+  <text x="52" y="202" fill="#6b505a" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="20" font-weight="500">Platform E-Commerce Kosmetik &amp; Layanan Tata Rias — Vue 3.5 PWA + Laravel 13 API</text>
+  <rect x="52" y="228" width="670" height="46" rx="14" fill="#fffaf8" stroke="#edd8dd" stroke-width="1.5"/>
+  <text x="72" y="257" fill="#9c4a63" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" font-weight="700">&gt;_</text>
+  <text x="104" y="257" fill="#3f2630" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="18" font-weight="700">Midtrans QRIS/VA · COD Surabaya · Pre-Order · Asisten AI · Barcode BPOM</text>
+  <g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="15" font-weight="700">
+    <rect x="52" y="294" width="150" height="34" rx="17" fill="#f7e2e8"/><text x="127" y="316" text-anchor="middle" fill="#3f2630">Laravel 13</text>
+    <rect x="214" y="294" width="144" height="34" rx="17" fill="#f7e2e8"/><text x="286" y="316" text-anchor="middle" fill="#3f2630">Vue 3.5 PWA</text>
+    <rect x="370" y="294" width="158" height="34" rx="17" fill="#f7e2e8"/><text x="449" y="316" text-anchor="middle" fill="#3f2630">166 Pest Tests</text>
+    <rect x="540" y="294" width="182" height="34" rx="17" fill="#f7e2e8"/><text x="631" y="316" text-anchor="middle" fill="#3f2630">Lighthouse 94/100</text>
+  </g>
+  <!-- Right 3D Isometric Emblem -->
+  <g transform="translate(830, 56)">
+    <polygon points="150,20 278,94 150,168 22,94" fill="#9c4a63" fill-opacity="0.22" stroke="#9c4a63" stroke-width="1.5"/>
+    <polygon points="22,94 150,168 150,224 22,150" fill="#9c4a63" fill-opacity="0.58"/>
+    <polygon points="278,94 150,168 150,224 278,150" fill="#9c4a63" fill-opacity="0.82"/>
+    <text x="150" y="102" text-anchor="middle" fill="#3f2630" font-family="Georgia,serif" font-size="36" font-weight="700">R.</text>
+    <text x="150" y="256" text-anchor="middle" fill="#6b505a" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="16" font-weight="700">Beauty &amp; Makeup Studio</text>
+  </g>
+</svg>

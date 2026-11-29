@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="32" viewBox="0 0 1200 32" role="img" aria-labelledby="t-div">
+  <title id="t-div">Pemisah Gelombang Sutra RiasKu</title>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+    <stop offset="0%" stop-color="#9c4a63" stop-opacity="0"/><stop offset="50%" stop-color="#9c4a63"/><stop offset="100%" stop-color="#9c4a63" stop-opacity="0"/>
+  </linearGradient></defs>
+  <path d="M20,16 Q300,4 600,16 T1180,16" stroke="url(#g)" stroke-width="2" fill="none"/>
+  <circle cx="600" cy="16" r="4" fill="#9c4a63"/>
+</svg>
