@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { useCartStore } from '@/stores/cart'
 import { useUiStore } from '@/stores/ui'
@@ -10,6 +10,7 @@ import { logout } from '@/services/authService'
 const cart = useCartStore()
 const ui = useUiStore()
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 
 const searchQuery = ref('')
@@ -19,9 +20,12 @@ const isDropdownOpen = ref(false)
 const showProfileModal = ref(false)
 const dropdownRef = ref(null)
 
-// Hide-on-scroll-down / show-on-scroll-up khusus HP (< 1024px)
+// Hide-on-scroll-down / show-on-scroll-up khusus HP (< 1024px) + overlay transparan di atas Hero Beranda
 const isHeaderHidden = ref(false)
+const isScrolled = ref(false)
 let lastScrollY = 0
+
+const isHeroOverlay = computed(() => route.name === 'home' && !isScrolled.value)
 
 const isCustomer = computed(() => auth.isAuthenticated && auth.user?.account_type === 'pelanggan')
 const isAdmin = computed(() => auth.isAuthenticated && auth.user?.account_type === 'admin')
@@ -65,11 +69,13 @@ function handleEscapeKey(event) {
 
 function handleWindowScroll() {
   if (typeof window === 'undefined') return
+  const currentY = window.scrollY || 0
+  isScrolled.value = currentY > 24
   if (window.innerWidth >= 1024 || ui.searchOverlayOpen || ui.accountSheetOpen) {
     isHeaderHidden.value = false
+    lastScrollY = currentY
     return
   }
-  const currentY = window.scrollY || 0
   if (currentY <= 56) {
     isHeaderHidden.value = false
   } else if (currentY - lastScrollY > 10) {
@@ -95,6 +101,7 @@ async function signOut() {
 
 onMounted(() => {
   lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0
+  isScrolled.value = lastScrollY > 24
   document.addEventListener('click', handleOutsideClick)
   window.addEventListener('keydown', handleEscapeKey)
   window.addEventListener('scroll', handleWindowScroll, { passive: true })
@@ -110,10 +117,17 @@ onBeforeUnmount(() => {
 <template>
   <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
-  <header class="site-header" :class="{ 'is-hidden-mobile': isHeaderHidden }">
+  <header
+    class="site-header"
+    :class="{ 'is-hidden-mobile': isHeaderHidden, 'is-hero-overlay': isHeroOverlay }"
+  >
     <div class="site-header-inner">
       <RouterLink to="/" class="brand" aria-label="RiasKu beranda">
-        RiasKu<span>.</span>
+        <picture class="brand-logo" aria-hidden="true">
+          <source srcset="/images/riasku-logo.webp" type="image/webp" />
+          <img src="/images/riasku-logo.png" alt="" width="32" height="32" decoding="async" />
+        </picture>
+        <span class="brand-wordmark">RiasKu<span class="brand-dot">.</span></span>
       </RouterLink>
 
       <!-- Navigasi utama desktop -->
@@ -326,7 +340,35 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: inset 0 -1px 0 var(--c-border);
-  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+  transition: transform var(--dur-2) var(--ease), background-color 240ms var(--ease), box-shadow 240ms var(--ease);
+}
+
+.site-header.is-hero-overlay {
+  background: linear-gradient(
+    180deg,
+    rgb(255 250 248 / 0.78) 0%,
+    rgb(255 250 248 / 0.42) 72%,
+    rgb(255 250 248 / 0) 100%
+  );
+  backdrop-filter: blur(6px) saturate(1.08);
+  -webkit-backdrop-filter: blur(6px) saturate(1.08);
+  box-shadow: none;
+}
+
+.site-header.is-hero-overlay .header-search,
+.site-header.is-hero-overlay .header-icon-btn {
+  background: rgb(255 250 248 / 0.88);
+  border-color: rgb(63 38 48 / 0.14);
+}
+
+.site-header.is-hero-overlay .main-nav a {
+  color: var(--c-text);
+  text-shadow: 0 1px 10px rgb(255 250 248 / 0.85);
+}
+
+.site-header.is-hero-overlay .main-nav a:hover,
+.site-header.is-hero-overlay .main-nav a.is-active {
+  color: var(--c-primary);
 }
 
 .site-header.is-hidden-mobile {
@@ -345,16 +387,52 @@ onBeforeUnmount(() => {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: var(--c-text);
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.brand span {
+.brand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-1);
+}
+
+.brand-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.brand-dot {
   color: var(--c-primary);
+}
+
+@media (min-width: 1024px) {
+  .brand {
+    font-size: 1.5rem;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .main-nav {

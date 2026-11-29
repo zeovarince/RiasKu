@@ -19,10 +19,14 @@ const products = ref([])
 const isFallbackCatalog = ref(false)
 const activeFilter = ref('Semua')
 const activeSlide = ref(0)
+const slideCycle = ref(0)
 const isSliderPaused = ref(false)
+const isHeroHovered = ref(false)
+const SLIDE_INTERVAL_MS = 6500
 let sliderTimer
 
 const heroWhatsAppUrl = computed(() => buildWhatsAppUrl(storeSettings.settings))
+const isAutoplayHalted = computed(() => isSliderPaused.value || isHeroHovered.value)
 
 const filters = computed(() => {
   const productCategories = [...new Set(
@@ -39,41 +43,51 @@ const filters = computed(() => {
 
 const slides = [
   {
-    title: 'Beauty made personal.',
-    description: 'Sentuhan rias natural dan produk terkurasi untuk setiap momen istimewa Anda.',
-    art: 'cushion',
-    image: '/images/products/velvet-matte-cushion.jpg',
-    imageAlt: 'Koleksi Velvet Matte Cushion SPF 35 RiasKu',
-    imagePosition: 'center',
-    tag: 'Best Seller Cushion',
-    action: 'Belanja Cushion',
-    to: '/products',
+    id: 'cushion',
+    label: 'Complexion',
+    headline: 'Sentuhan Rias Natural untuk Momen Istimewa Anda.',
+    desktopWebp: '/images/hero/hero-01-cushion.webp',
+    mobileWebp: '/images/hero/hero-01-cushion-mobile.webp',
+    fallbackJpg: '/images/hero/hero-01-cushion.jpg',
+    imageAlt: 'Koleksi Velvet Matte Cushion SPF 35 RiasKu di atas batu travertine hangat',
+    primaryAction: 'Belanja Sekarang',
+    primaryTo: '/products',
+    secondaryType: 'whatsapp',
+    secondaryAction: 'Konsultasi Rias',
+    secondaryTo: '/consultation',
   },
   {
-    title: 'Glow with confidence.',
-    description: 'Pilihan complexion dan lip care yang lembut dan nyaman dipakai seharian.',
-    art: 'lip',
-    image: '/images/products/glaze-tinted-lip-oil.jpg',
-    imageAlt: 'Glaze Tinted Lip Oil Butter koleksi RiasKu',
-    imagePosition: 'center',
-    tag: 'Lip Care Favorit',
-    action: 'Lihat Lip Care',
-    to: '/products',
+    id: 'lipcare',
+    label: 'Lip Care',
+    headline: 'Kilau Bibir Lembut, Nyaman Dipakai Seharian.',
+    desktopWebp: '/images/hero/hero-02-lipcare.webp',
+    mobileWebp: '/images/hero/hero-02-lipcare-mobile.webp',
+    fallbackJpg: '/images/hero/hero-02-lipcare.jpg',
+    imageAlt: 'Koleksi Lip Oil dan Lip Tint RiasKu bernuansa rose dan mauve',
+    primaryAction: 'Jelajahi Katalog',
+    primaryTo: '/products',
+    secondaryType: 'route',
+    secondaryAction: 'Tanya Shade ke AI',
+    secondaryTo: '/ai-assistant',
   },
   {
-    title: 'Your moment, beautifully yours.',
-    description: 'Reservasi layanan makeup profesional untuk wisuda, lamaran, dan pernikahan di Surabaya.',
-    art: 'bridal',
-    image: '/images/products/paket-rias-pengantin.jpg',
-    imageAlt: 'Layanan Paket Rias Pengantin Modern RiasKu Surabaya',
-    imagePosition: 'center 20%',
-    tag: 'Studio Rias Surabaya',
-    action: 'Jadwalkan Konsultasi',
-    to: '/consultation',
+    id: 'studio',
+    label: 'Studio Rias',
+    headline: 'Studio Rias Profesional untuk Hari Bersejarah.',
+    desktopWebp: '/images/hero/hero-03-studio.webp',
+    mobileWebp: '/images/hero/hero-03-studio-mobile.webp',
+    fallbackJpg: '/images/hero/hero-03-studio.jpg',
+    imageAlt: 'Meja rias profesional studio RiasKu Surabaya dengan cermin, kuas silk, dan palet eyeshadow',
+    primaryAction: 'Booking Rias',
+    primaryTo: '/consultation',
+    secondaryType: 'route',
+    secondaryAction: 'Lihat Paket Rias',
+    secondaryTo: '/products',
   },
 ]
 
 const currentSlide = computed(() => slides[activeSlide.value])
+const currentHeadlineWords = computed(() => currentSlide.value.headline.split(' '))
 const filteredProducts = computed(() => {
   if (activeFilter.value === 'Semua') return products.value
   return products.value.filter(
@@ -83,16 +97,19 @@ const filteredProducts = computed(() => {
 
 function goToSlide(index) {
   activeSlide.value = (index + slides.length) % slides.length
-}
-
-function nextSlide() {
-  goToSlide(activeSlide.value + 1)
+  slideCycle.value += 1
+  if (!isAutoplayHalted.value) {
+    startSliderAutoplay()
+  }
 }
 
 function startSliderAutoplay() {
   stopSliderAutoplay()
-  if (isSliderPaused.value) return
-  sliderTimer = window.setInterval(nextSlide, 8500)
+  if (isAutoplayHalted.value) return
+  sliderTimer = window.setInterval(() => {
+    activeSlide.value = (activeSlide.value + 1) % slides.length
+    slideCycle.value += 1
+  }, SLIDE_INTERVAL_MS)
 }
 
 function stopSliderAutoplay() {
@@ -102,11 +119,14 @@ function stopSliderAutoplay() {
   }
 }
 
-function toggleSliderPause() {
-  isSliderPaused.value = !isSliderPaused.value
-  if (isSliderPaused.value) {
-    stopSliderAutoplay()
-  } else {
+function handleHeroPointerEnter() {
+  isHeroHovered.value = true
+  stopSliderAutoplay()
+}
+
+function handleHeroPointerLeave() {
+  isHeroHovered.value = false
+  if (!isSliderPaused.value) {
     startSliderAutoplay()
   }
 }
@@ -141,88 +161,102 @@ onBeforeUnmount(() => stopSliderAutoplay())
 
 <template>
   <div class="home-page">
-    <!-- Hero Editorial Studio Rias Surabaya -->
-    <section class="hero-section page-container">
-      <div class="hero-copy">
-        <h1>Sentuhan Rias Natural untuk Momen Istimewa Anda.</h1>
-        <p class="hero-lead">
-          Koleksi kosmetik pilihan dan layanan tata rias profesional di Surabaya. Ringan di kulit dan nyaman dipakai seharian.
-        </p>
-        <div class="hero-actions">
-          <RouterLink to="/products" class="button button-primary hero-cta-main">
-            <span>Belanja Sekarang</span>
-            <AppIcon name="arrow-right" :size="18" />
-          </RouterLink>
-          <a
-            v-if="storeSettings.hasActiveWhatsApp && heroWhatsAppUrl"
-            class="button button-outline"
-            :href="heroWhatsAppUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <AppIcon name="whatsapp" :size="18" />
-            <span>Konsultasi Rias</span>
-          </a>
-          <RouterLink v-else to="/consultation" class="button button-outline">
-            <AppIcon name="calendar" :size="18" />
-            <span>Konsultasi Rias</span>
-          </RouterLink>
-        </div>
+    <!-- Hero Full-Screen Editorial Studio Rias Surabaya -->
+    <section
+      class="hero-stage"
+      :class="{ 'is-paused': isAutoplayHalted }"
+      aria-roledescription="carousel"
+      aria-label="Sorotan utama RiasKu"
+      @mouseenter="handleHeroPointerEnter"
+      @mouseleave="handleHeroPointerLeave"
+    >
+      <div class="hero-slides" aria-hidden="true">
+        <figure
+          v-for="(slide, index) in slides"
+          :key="slide.id"
+          class="hero-slide"
+          :class="{ 'is-active': activeSlide === index }"
+        >
+          <picture class="hero-picture">
+            <source media="(min-width: 768px)" :srcset="slide.desktopWebp" type="image/webp" />
+            <source :srcset="slide.mobileWebp" type="image/webp" />
+            <img
+              :src="slide.fallbackJpg"
+              :alt="slide.imageAlt"
+              width="1600"
+              height="900"
+              :loading="index === 0 ? 'eager' : 'lazy'"
+              :decoding="index === 0 ? 'sync' : 'async'"
+              :fetchpriority="index === 0 ? 'high' : undefined"
+              class="hero-slide-img"
+            />
+          </picture>
+        </figure>
       </div>
 
-      <div class="hero-visual" aria-roledescription="carousel" aria-label="Sorotan RiasKu">
-        <div class="hero-photo-frame">
-          <ProductImage
-            :src="currentSlide.image"
-            :alt="currentSlide.imageAlt || currentSlide.title"
-            :fallback-art="currentSlide.art"
-            width="440"
-            height="550"
-            :loading="activeSlide === 0 ? 'eager' : 'lazy'"
-            :fetchpriority="activeSlide === 0 ? 'high' : undefined"
-            :object-position="currentSlide.imagePosition || 'center'"
-          />
-          <div class="hero-photo-caption">
-            <div>
-              <strong>{{ currentSlide.title }}</strong>
-              <span>{{ currentSlide.tag }}</span>
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="hero-inner page-container">
+        <div class="hero-copy-wrap">
+          <Transition name="hero-copy" mode="out-in">
+            <div :key="`${currentSlide.id}-${slideCycle}`" class="hero-copy">
+              <h1 class="hero-headline" :aria-label="currentSlide.headline">
+                <span
+                  v-for="(word, wordIndex) in currentHeadlineWords"
+                  :key="`${currentSlide.id}-${wordIndex}`"
+                  class="hero-word-mask"
+                  aria-hidden="true"
+                >
+                  <span class="hero-word" :style="{ '--word-i': wordIndex }">{{ word }}</span>
+                </span>
+              </h1>
+
+              <div class="hero-actions">
+                <RouterLink :to="currentSlide.primaryTo" class="button button-primary hero-cta-main">
+                  <span>{{ currentSlide.primaryAction }}</span>
+                  <AppIcon name="arrow-right" :size="18" />
+                </RouterLink>
+
+                <a
+                  v-if="currentSlide.secondaryType === 'whatsapp' && storeSettings.hasActiveWhatsApp && heroWhatsAppUrl"
+                  class="button hero-cta-secondary"
+                  :href="heroWhatsAppUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <AppIcon name="whatsapp" :size="18" />
+                  <span>{{ currentSlide.secondaryAction }}</span>
+                </a>
+                <RouterLink v-else :to="currentSlide.secondaryTo" class="button hero-cta-secondary">
+                  <AppIcon :name="currentSlide.secondaryTo === '/ai-assistant' ? 'sparkles' : 'calendar'" :size="18" />
+                  <span>{{ currentSlide.secondaryAction }}</span>
+                </RouterLink>
+              </div>
             </div>
-            <RouterLink :to="currentSlide.to" class="button button-soft button-sm">
-              <span>{{ currentSlide.action }}</span>
-              <AppIcon name="chevron-right" :size="16" />
-            </RouterLink>
-          </div>
+          </Transition>
         </div>
 
-        <div class="slider-controls">
-          <div class="slider-dots" aria-label="Pilih sorotan">
+        <div class="hero-controls-bar">
+          <div class="hero-progress-nav" role="tablist" aria-label="Pilih sorotan utama">
             <button
               v-for="(slide, index) in slides"
-              :key="slide.title"
+              :key="slide.id"
               type="button"
-              class="slider-dot-btn"
-              :aria-label="`Tampilkan slide ${index + 1}: ${slide.title}`"
-              :aria-current="activeSlide === index ? 'true' : undefined"
-              :class="{ active: activeSlide === index }"
+              role="tab"
+              class="hero-progress-btn"
+              :aria-selected="activeSlide === index ? 'true' : 'false'"
+              :aria-label="`Tampilkan slide ${index + 1}: ${slide.label}`"
+              :class="{ 'is-active': activeSlide === index }"
               @click="goToSlide(index)"
             >
-              <span></span>
-            </button>
-          </div>
-          <div class="slider-arrows">
-            <button
-              type="button"
-              class="slider-ctrl-btn"
-              :aria-label="isSliderPaused ? 'Putar sorotan otomatis' : 'Jeda sorotan otomatis'"
-              @click="toggleSliderPause"
-            >
-              <AppIcon :name="isSliderPaused ? 'play' : 'pause'" :size="16" />
-            </button>
-            <button type="button" class="slider-ctrl-btn" aria-label="Slide sebelumnya" @click="goToSlide(activeSlide - 1)">
-              <AppIcon name="chevron-left" :size="18" />
-            </button>
-            <button type="button" class="slider-ctrl-btn" aria-label="Slide berikutnya" @click="nextSlide">
-              <AppIcon name="chevron-right" :size="18" />
+              <span class="hero-progress-label">{{ slide.label }}</span>
+              <span class="hero-progress-track">
+                <span
+                  v-if="activeSlide === index"
+                  :key="`${activeSlide}-${slideCycle}`"
+                  class="hero-progress-fill"
+                ></span>
+              </span>
             </button>
           </div>
         </div>
@@ -356,41 +390,187 @@ onBeforeUnmount(() => stopSliderAutoplay())
 </template>
 
 <style scoped>
-.hero-section {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--s-4);
-  padding-top: var(--s-4);
-  padding-bottom: var(--s-5);
-  align-items: center;
+/* Full-Screen Edge-to-Edge Editorial Hero (extends behind transparent navbar) */
+.hero-stage {
+  position: relative;
+  width: 100%;
+  margin-top: calc(var(--header-h) * -1);
+  min-height: clamp(580px, calc(100svh - var(--tabbar-h)), 740px);
+  overflow: hidden;
+  background: var(--c-surface-2);
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--c-border);
 }
 
-@media (min-width: 1024px) {
-  .hero-section {
-    grid-template-columns: 1.05fr 0.95fr;
-    gap: var(--s-10);
-    padding-top: var(--s-10);
-    padding-bottom: var(--s-10);
+@media (min-width: 768px) {
+  .hero-stage {
+    min-height: clamp(620px, calc(100svh - var(--tabbar-h)), 800px);
   }
 }
 
-.hero-copy h1 {
-  margin: 0 0 var(--s-3);
+@media (min-width: 1024px) {
+  .hero-stage {
+    height: clamp(640px, 100svh, 900px);
+    min-height: 640px;
+  }
+}
+
+.hero-slides {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 850ms var(--ease);
+  pointer-events: none;
+}
+
+.hero-slide.is-active {
+  opacity: 1;
+}
+
+.hero-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-slide-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  transform: scale(1.045);
+  transition: transform 6500ms ease-out;
+  will-change: transform;
+}
+
+.hero-slide.is-active .hero-slide-img {
+  transform: scale(1);
+}
+
+@media (min-width: 1024px) {
+  .hero-slide-img {
+    object-position: 62% center;
+  }
+}
+
+/* Warm editorial veil guaranteeing >= 7:1 contrast without muddying photography */
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(255 250 248 / 0.08) 0%,
+    rgb(255 250 248 / 0.26) 36%,
+    rgb(255 250 248 / 0.86) 62%,
+    rgb(255 250 248 / 0.96) 100%
+  );
+}
+
+@media (min-width: 1024px) {
+  .hero-scrim {
+    background: linear-gradient(
+      90deg,
+      rgb(255 250 248 / 0.92) 0%,
+      rgb(255 250 248 / 0.78) 34%,
+      rgb(255 250 248 / 0.28) 54%,
+      rgb(255 250 248 / 0) 72%
+    );
+  }
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--s-5);
+  padding-top: calc(var(--header-h) + var(--s-12));
+  padding-bottom: var(--s-6);
+}
+
+@media (min-width: 1024px) {
+  .hero-inner {
+    justify-content: space-between;
+    padding-top: calc(var(--header-h) + var(--s-10));
+    padding-bottom: var(--s-8);
+  }
+}
+
+.hero-copy-wrap {
+  margin-top: auto;
+  max-width: 580px;
+}
+
+@media (min-width: 1024px) {
+  .hero-copy-wrap {
+    margin-block: auto;
+    max-width: 560px;
+  }
+}
+
+.hero-headline {
+  margin: 0 0 var(--s-6);
   font-family: var(--font-display);
-  font-size: var(--fs-display);
+  font-size: clamp(2rem, 1.45rem + 2.7vw, 3.45rem);
   font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--c-text);
-  text-wrap: balance;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.28em;
+  row-gap: 0.06em;
+  animation: heroHeadlineFloat 5.6s ease-in-out 0.9s infinite;
+  will-change: transform;
 }
 
-.hero-lead {
-  margin: 0 0 var(--s-5);
-  max-width: 48ch;
-  font-size: var(--fs-16);
-  color: var(--c-text-2);
-  line-height: var(--lh-normal);
+.hero-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+.hero-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 108%, 0);
+  animation: heroWordRise 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--word-i, 0) * 58ms);
+  will-change: transform, opacity;
+}
+
+@keyframes heroWordRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroHeadlineFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
 }
 
 .hero-actions {
@@ -404,6 +584,18 @@ onBeforeUnmount(() => stopSliderAutoplay())
   font-size: var(--fs-14);
 }
 
+.hero-cta-secondary {
+  border: 1px solid var(--c-border);
+  background: rgb(255 250 248 / 0.92);
+  color: var(--c-text);
+}
+
+.hero-cta-secondary:hover {
+  border-color: var(--c-primary);
+  background: var(--c-surface);
+  color: var(--c-primary);
+}
+
 @media (min-width: 768px) {
   .hero-actions {
     display: flex;
@@ -413,127 +605,140 @@ onBeforeUnmount(() => stopSliderAutoplay())
 
   .hero-actions .button {
     padding-inline: var(--s-5);
-    font-size: var(--fs-14);
   }
 }
 
-.hero-visual {
+/* Smooth slide text transition */
+.hero-copy-enter-active,
+.hero-copy-leave-active {
+  transition: opacity 240ms var(--ease), transform 240ms var(--ease);
+}
+
+.hero-copy-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.hero-copy-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* Minimal editorial controls bar */
+.hero-controls-bar {
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
+  padding-top: var(--s-2);
+  padding-right: 64px;
 }
 
-.hero-photo-frame {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
-  aspect-ratio: 4 / 4;
-  max-height: 268px;
-  margin: 0 auto;
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  background: var(--c-surface-2);
-  box-shadow: var(--shadow-2);
-}
-
-@media (min-width: 1024px) {
-  .hero-photo-frame {
-    aspect-ratio: 4 / 5;
-    max-height: none;
+@media (min-width: 768px) {
+  .hero-controls-bar {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-6);
   }
 }
 
-.hero-photo-caption {
-  position: absolute;
-  left: var(--s-3);
-  right: var(--s-3);
-  bottom: var(--s-3);
-  padding: var(--s-3) var(--s-4);
-  border-radius: var(--r-lg);
-  background: rgb(255 250 248 / 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  box-shadow: var(--shadow-1);
-}
-
-.hero-photo-caption strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: var(--fs-16);
-  color: var(--c-text);
-}
-
-.hero-photo-caption span {
-  display: block;
-  font-size: var(--fs-13);
-  color: var(--c-text-2);
-}
-
-.slider-controls {
-  max-width: 440px;
+.hero-progress-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
   width: 100%;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  max-width: 440px;
 }
 
-.slider-dots {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.slider-dot-btn {
-  min-width: 32px;
+.hero-progress-btn {
   min-height: var(--tap);
-  padding: 0;
+  padding: var(--s-2) 0;
   border: 0;
   background: transparent;
-  display: grid;
-  place-items: center;
-}
-
-.slider-dot-btn span {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r-pill);
-  background: var(--c-border);
-  transition: width var(--dur-2) var(--ease), background-color var(--dur-2) var(--ease);
-}
-
-.slider-dot-btn.active span {
-  width: 24px;
-  background: var(--c-primary);
-}
-
-.slider-arrows {
   display: flex;
-  align-items: center;
-  gap: var(--s-2);
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  text-align: left;
+  color: var(--c-text-2);
+  transition: color var(--dur-1) var(--ease);
 }
 
-.slider-ctrl-btn {
-  width: var(--tap);
-  height: var(--tap);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
+.hero-progress-btn.is-active,
+.hero-progress-btn:hover {
   color: var(--c-text);
-  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 
-.slider-ctrl-btn:hover {
-  background: var(--c-surface-2);
-  border-color: var(--c-primary);
-  color: var(--c-primary);
+.hero-progress-label {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 480px) {
+  .hero-progress-nav {
+    gap: var(--s-3);
+  }
+
+  .hero-progress-label {
+    font-size: var(--fs-13);
+  }
+}
+
+.hero-progress-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: rgb(63 38 48 / 0.16);
+  overflow: hidden;
+}
+
+.hero-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--c-primary);
+  transform-origin: left center;
+  animation: heroProgress 6500ms linear forwards;
+}
+
+.hero-stage.is-paused .hero-progress-fill {
+  animation-play-state: paused;
+}
+
+@keyframes heroProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide-img,
+  .hero-copy-enter-active,
+  .hero-copy-leave-active {
+    transition: none;
+  }
+
+  .hero-slide-img,
+  .hero-headline,
+  .hero-word {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+
+  .hero-progress-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
 }
 
 /* Home Sections */
