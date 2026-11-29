@@ -3,6 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminBadge from './AdminBadge.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppEmptyState from '@/components/AppEmptyState.vue'
 import { adminService } from '@/services/adminService'
 import { formatRupiah } from '@/utils/currency'
 
@@ -292,7 +295,7 @@ onMounted(() => {
             <b>{{ item.percentage }}%</b>
           </li>
         </ul>
-        <p v-else class="admin-empty" style="margin-top: 8px; text-align: center;">Belum ada produk terjual dalam 90 hari terakhir.</p>
+        <p v-else class="admin-empty dashboard-chart-empty">Belum ada produk terjual dalam 90 hari terakhir.</p>
       </article>
 
       <article class="admin-panel admin-stock-panel">
@@ -301,21 +304,44 @@ onMounted(() => {
           <AdminIcon name="alert-triangle" :size="16" />
           <span>{{ restockError }}</span>
         </div>
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead><tr><th>Produk &amp; SKU</th><th>Stok tersedia</th><th>Status</th><th>Aksi</th></tr></thead>
-            <tbody>
-              <tr v-if="loadingRestock"><td colspan="4" class="admin-empty">Memuat peringatan restock...</td></tr>
-              <tr v-else-if="!stockRows.length"><td colspan="4" class="admin-empty">Semua produk memiliki stok aman.</td></tr>
-              <tr v-for="product in stockRows" :key="product.id">
-                <td><strong>{{ product.name }}</strong><small>{{ product.sku }}</small></td>
-                <td>{{ product.total_stock }} pcs <small>min. {{ product.min_stock }} pcs</small></td>
-                <td><AdminBadge :tone="restockTone(product.restock_status)">{{ product.restock_status }}</AdminBadge></td>
-                <td><RouterLink :to="{ path: '/admin/inventory/incoming', query: { product_id: product.id } }" class="admin-mini-link">Restock</RouterLink></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+
+        <AppSkeleton v-if="loadingRestock" variant="list" :count="3" />
+        <AppEmptyState
+          v-else-if="!stockRows.length"
+          icon="check"
+          title="Stok aman"
+          description="Semua produk memiliki stok aman di atas batas minimum."
+        />
+        <template v-else>
+          <div class="admin-mobile-cards">
+            <article v-for="product in stockRows" :key="`mr-${product.id}`" class="admin-mcard">
+              <div class="admin-mcard-head">
+                <div>
+                  <strong>{{ product.name }}</strong>
+                  <span class="admin-text-muted">{{ product.sku }}</span>
+                </div>
+                <AdminBadge :tone="restockTone(product.restock_status)">{{ product.restock_status }}</AdminBadge>
+              </div>
+              <div class="admin-mcard-actions">
+                <span class="admin-text-muted">Stok: <strong>{{ product.total_stock }} pcs</strong> (min. {{ product.min_stock }})</span>
+                <RouterLink :to="{ path: '/admin/inventory/incoming', query: { product_id: product.id } }" class="admin-btn admin-btn-outline admin-btn-small">Restock</RouterLink>
+              </div>
+            </article>
+          </div>
+          <div class="admin-table-wrap admin-table-desktop">
+            <table class="admin-table">
+              <thead><tr><th>Produk &amp; SKU</th><th>Stok tersedia</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody>
+                <tr v-for="product in stockRows" :key="product.id">
+                  <td><strong>{{ product.name }}</strong><small>{{ product.sku }}</small></td>
+                  <td>{{ product.total_stock }} pcs <small>min. {{ product.min_stock }} pcs</small></td>
+                  <td><AdminBadge :tone="restockTone(product.restock_status)">{{ product.restock_status }}</AdminBadge></td>
+                  <td><RouterLink :to="{ path: '/admin/inventory/incoming', query: { product_id: product.id } }" class="admin-mini-link">Restock</RouterLink></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
       </article>
 
       <aside class="admin-side-feature">
@@ -334,30 +360,59 @@ onMounted(() => {
               : 'Semua pesanan aktif telah terverifikasi atau selesai diproses.'
             }}
           </p>
-          <RouterLink to="/admin/orders" class="admin-btn admin-btn-light">Lihat pesanan <AdminIcon name="arrow-left" :size="14"/></RouterLink>
+          <RouterLink to="/admin/orders" class="admin-btn admin-btn-light">
+            Lihat pesanan
+            <AppIcon name="arrow-right" :size="15" />
+          </RouterLink>
         </div>
       </aside>
 
       <article class="admin-panel admin-recent-panel">
         <div class="admin-panel-heading"><div><h2>Pesanan Terbaru</h2><p>Transaksi terbaru dari pelanggan</p></div><RouterLink to="/admin/orders" class="admin-text-link">Lihat semua</RouterLink></div>
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead><tr><th>ID Pesanan</th><th>Pelanggan</th><th>Item</th><th>Total</th><th>Metode bayar</th><th>Status</th><th>Aksi</th></tr></thead>
-            <tbody>
-              <tr v-if="loadingDashboard"><td colspan="7" class="admin-empty">Memuat pesanan terbaru...</td></tr>
-              <tr v-else-if="!recentOrders.length"><td colspan="7" class="admin-empty">Belum ada transaksi pesanan.</td></tr>
-              <tr v-for="order in recentOrders" :key="order.id">
-                <td><strong class="admin-code">{{ order.order_code }}</strong></td>
-                <td>{{ order.customer_name }}</td>
-                <td>{{ order.items_count }} item</td>
-                <td><strong>{{ formatRupiah(order.total_amount) }}</strong></td>
-                <td>{{ formatPaymentLabel(order) }}</td>
-                <td><AdminBadge :tone="orderStatusTone(order.order_status)">{{ orderStatusLabel(order.order_status) }}</AdminBadge></td>
-                <td><RouterLink :to="`/admin/orders/${order.order_code}`" class="admin-mini-link">Detail</RouterLink></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+
+        <AppSkeleton v-if="loadingDashboard" variant="list" :count="4" />
+        <AppEmptyState
+          v-else-if="!recentOrders.length"
+          icon="orders"
+          title="Belum ada pesanan"
+          description="Belum ada transaksi pesanan terbaru."
+        />
+        <template v-else>
+          <div class="admin-mobile-cards">
+            <article v-for="order in recentOrders" :key="`mo-${order.id}`" class="admin-mcard">
+              <div class="admin-mcard-head">
+                <div>
+                  <strong class="admin-code">{{ order.order_code }}</strong>
+                  <span class="admin-text-muted">{{ order.customer_name }} · {{ order.items_count }} item</span>
+                </div>
+                <AdminBadge :tone="orderStatusTone(order.order_status)">{{ orderStatusLabel(order.order_status) }}</AdminBadge>
+              </div>
+              <div class="admin-mcard-actions">
+                <div>
+                  <strong>{{ formatRupiah(order.total_amount) }}</strong>
+                  <span class="admin-text-muted">{{ formatPaymentLabel(order) }}</span>
+                </div>
+                <RouterLink :to="`/admin/orders/${order.order_code}`" class="admin-btn admin-btn-outline admin-btn-small">Detail</RouterLink>
+              </div>
+            </article>
+          </div>
+          <div class="admin-table-wrap admin-table-desktop">
+            <table class="admin-table">
+              <thead><tr><th>ID Pesanan</th><th>Pelanggan</th><th>Item</th><th>Total</th><th>Metode bayar</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody>
+                <tr v-for="order in recentOrders" :key="order.id">
+                  <td><strong class="admin-code">{{ order.order_code }}</strong></td>
+                  <td>{{ order.customer_name }}</td>
+                  <td>{{ order.items_count }} item</td>
+                  <td><strong>{{ formatRupiah(order.total_amount) }}</strong></td>
+                  <td>{{ formatPaymentLabel(order) }}</td>
+                  <td><AdminBadge :tone="orderStatusTone(order.order_status)">{{ orderStatusLabel(order.order_status) }}</AdminBadge></td>
+                  <td><RouterLink :to="`/admin/orders/${order.order_code}`" class="admin-mini-link">Detail</RouterLink></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
       </article>
     </div>
 
@@ -373,62 +428,115 @@ onMounted(() => {
         <AdminIcon name="alert-triangle" :size="18" />
         <span>{{ bestSellerError }}</span>
       </div>
-      <div class="admin-table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Peringkat</th>
-              <th>Produk &amp; SKU</th>
-              <th>Pesanan</th>
-              <th>Total Terjual</th>
-              <th>Rating</th>
-              <th>Skor</th>
-              <th>Stok</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loadingBestSellers"><td colspan="8" class="admin-empty">Memuat produk best seller...</td></tr>
-            <tr v-else-if="!bestSellerRows.length"><td colspan="8" class="admin-empty">Belum ada penjualan lunas dalam {{ bestSellerMeta.window_days || 90 }} hari terakhir.</td></tr>
-            <tr v-for="item in bestSellerRows" :key="item.product_id">
-              <td><AdminBadge :tone="rankTone(item.rank)">#{{ item.rank }}</AdminBadge></td>
-              <td><strong>{{ item.name }}</strong><small>{{ item.brand }} &bull; {{ item.sku || 'Tanpa SKU' }}</small></td>
-              <td>{{ item.orders_count }} pesanan</td>
-              <td><strong>{{ item.units_sold }} pcs</strong></td>
-              <td>{{ item.rating || '-' }} <small>{{ item.review_count }} ulasan</small></td>
-              <td><strong>{{ formatScore(item.best_seller_score) }}</strong> <small>/ 100</small></td>
-              <td>
-                {{ item.total_stock }} pcs <small>min. {{ item.min_stock }} pcs</small>
-                <AdminBadge :tone="restockTone(item.restock_status)">{{ item.restock_status }}</AdminBadge>
-              </td>
-              <td>
-                <RouterLink
-                  v-if="item.needs_restock"
-                  :to="{ path: '/admin/inventory/incoming', query: { product_id: item.product_id } }"
-                  class="admin-mini-link"
-                >Restock</RouterLink>
-                <RouterLink v-else :to="`/admin/products/${item.product_id}/edit`" class="admin-mini-link">Detail</RouterLink>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+
+      <AppSkeleton v-if="loadingBestSellers" variant="list" :count="4" />
+      <AppEmptyState
+        v-else-if="!bestSellerRows.length"
+        icon="sparkles"
+        title="Belum ada data best seller"
+        :description="`Belum ada penjualan lunas dalam ${bestSellerMeta.window_days || 90} hari terakhir.`"
+      />
+      <template v-else>
+        <div class="admin-mobile-cards">
+          <article v-for="item in bestSellerRows" :key="`mb-${item.product_id}`" class="admin-mcard">
+            <div class="admin-mcard-head">
+              <div>
+                <AdminBadge :tone="rankTone(item.rank)">#{{ item.rank }}</AdminBadge>
+                <strong class="bestseller-mcard-name">{{ item.name }}</strong>
+                <span class="admin-text-muted">{{ item.brand }} &bull; {{ item.sku || 'Tanpa SKU' }}</span>
+              </div>
+              <AdminBadge :tone="restockTone(item.restock_status)">{{ item.restock_status }}</AdminBadge>
+            </div>
+            <div class="admin-mcard-meta">
+              <div>
+                <span class="admin-mcard-label">Terjual / Pesanan</span>
+                <strong>{{ item.units_sold }} pcs ({{ item.orders_count }}x)</strong>
+              </div>
+              <div>
+                <span class="admin-mcard-label">Rating &amp; Skor</span>
+                <span>{{ item.rating || '-' }} ({{ item.review_count }}) · Skor {{ formatScore(item.best_seller_score) }}</span>
+              </div>
+            </div>
+            <div class="admin-mcard-actions">
+              <span class="admin-text-muted">Stok {{ item.total_stock }} pcs (min. {{ item.min_stock }})</span>
+              <RouterLink
+                v-if="item.needs_restock"
+                :to="{ path: '/admin/inventory/incoming', query: { product_id: item.product_id } }"
+                class="admin-btn admin-btn-outline admin-btn-small"
+              >Restock</RouterLink>
+              <RouterLink v-else :to="`/admin/products/${item.product_id}/edit`" class="admin-btn admin-btn-outline admin-btn-small">Detail</RouterLink>
+            </div>
+          </article>
+        </div>
+
+        <div class="admin-table-wrap admin-table-desktop">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Peringkat</th>
+                <th>Produk &amp; SKU</th>
+                <th>Pesanan</th>
+                <th>Total Terjual</th>
+                <th>Rating</th>
+                <th>Skor</th>
+                <th>Stok</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in bestSellerRows" :key="item.product_id">
+                <td><AdminBadge :tone="rankTone(item.rank)">#{{ item.rank }}</AdminBadge></td>
+                <td><strong>{{ item.name }}</strong><small>{{ item.brand }} &bull; {{ item.sku || 'Tanpa SKU' }}</small></td>
+                <td>{{ item.orders_count }} pesanan</td>
+                <td><strong>{{ item.units_sold }} pcs</strong></td>
+                <td>{{ item.rating || '-' }} <small>{{ item.review_count }} ulasan</small></td>
+                <td><strong>{{ formatScore(item.best_seller_score) }}</strong> <small>/ 100</small></td>
+                <td>
+                  {{ item.total_stock }} pcs <small>min. {{ item.min_stock }} pcs</small>
+                  <AdminBadge :tone="restockTone(item.restock_status)">{{ item.restock_status }}</AdminBadge>
+                </td>
+                <td>
+                  <RouterLink
+                    v-if="item.needs_restock"
+                    :to="{ path: '/admin/inventory/incoming', query: { product_id: item.product_id } }"
+                    class="admin-mini-link"
+                  >Restock</RouterLink>
+                  <RouterLink v-else :to="`/admin/products/${item.product_id}/edit`" class="admin-mini-link">Detail</RouterLink>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
     </article>
   </section>
 </template>
 
 <style scoped>
-.admin-bestseller-panel { margin-top: 14px; }
+.admin-bestseller-panel {
+  margin-top: var(--s-2);
+}
+
+.dashboard-chart-empty {
+  margin-top: var(--s-2);
+  text-align: center;
+}
+
+.bestseller-mcard-name {
+  display: block;
+  margin-top: 6px;
+}
+
 .admin-bestseller-error {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border: 1px solid #f8d7da;
-  border-radius: 8px;
-  color: #c53030;
-  background: #fdf1f2;
-  font-size: 10px;
+  margin-bottom: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid color-mix(in srgb, var(--c-danger) 28%, transparent);
+  border-radius: var(--r-md);
+  color: var(--c-danger);
+  background: var(--c-danger-soft);
+  font-size: var(--fs-13);
 }
 </style>

@@ -3,6 +3,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminBadge from './AdminBadge.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppEmptyState from '@/components/AppEmptyState.vue'
 import { adminService } from '@/services/adminService'
 import { formatRupiah } from '@/utils/currency'
 
@@ -174,8 +177,9 @@ onBeforeUnmount(() => {
       description="Pantau transaksi pembelian, nomor resi, dan kelola status pesanan pelanggan (COD &amp; Online Payment)."
     />
 
-    <div v-if="errorMessage" class="admin-inline-error" style="margin-bottom: 1rem; color: #dc2626; background: #fef2f2; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.875rem;">
-      ⚠️ {{ errorMessage }}
+    <div v-if="errorMessage" class="admin-inline-error" role="alert">
+      <AppIcon name="alert-triangle" :size="18" />
+      <span>{{ errorMessage }}</span>
     </div>
 
     <article class="admin-panel">
@@ -183,6 +187,7 @@ onBeforeUnmount(() => {
         <button
           v-for="tab in filterTabs"
           :key="tab.value"
+          type="button"
           :class="{ active: activeStatus === tab.value }"
           @click="activeStatus = tab.value"
         >
@@ -210,27 +215,81 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="admin-table-wrap">
-        <table class="admin-table admin-orders-table">
-          <thead>
-            <tr>
-              <th>Kode Pesanan</th>
-              <th>Pelanggan &amp; Item</th>
-              <th>Total Belanja</th>
-              <th>Metode Bayar</th>
-              <th>Status &amp; Resi</th>
-              <th>Tanggal</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loading">
-              <td colspan="7" class="admin-empty">Memuat daftar pesanan...</td>
-            </tr>
-            <tr v-else-if="!orders.length">
-              <td colspan="7" class="admin-empty">Belum ada pesanan yang sesuai dengan filter ini.</td>
-            </tr>
-            <template v-else>
+      <AppSkeleton v-if="loading" variant="list" :count="5" />
+
+      <AppEmptyState
+        v-else-if="!orders.length"
+        icon="orders"
+        title="Belum ada pesanan"
+        description="Belum ada transaksi yang sesuai dengan filter atau pencarian saat ini."
+      />
+
+      <div v-else>
+        <!-- Tampilan Kartu Mobile (< 768px) -->
+        <div class="admin-mobile-cards">
+          <article v-for="order in orders" :key="`m-${order.code}`" class="admin-mcard">
+            <div class="admin-mcard-head">
+              <div>
+                <strong class="admin-code">{{ order.code }}</strong>
+                <span v-if="order.hasPreorder" class="order-po-tag">
+                  PO{{ order.preorderDays ? ` · ${order.preorderDays}h` : '' }}
+                </span>
+                <p class="order-mcard-customer">
+                  <strong>{{ order.customer }}</strong>
+                  <span class="admin-text-muted">{{ order.itemLabel }}{{ order.phone ? ` · ${order.phone}` : '' }}</span>
+                </p>
+              </div>
+              <AdminBadge :tone="order.tone">{{ order.status }}</AdminBadge>
+            </div>
+
+            <div class="admin-mcard-meta">
+              <div>
+                <span class="admin-mcard-label">Total</span>
+                <strong>{{ order.total }}</strong>
+              </div>
+              <div>
+                <span class="admin-mcard-label">Pembayaran</span>
+                <span>{{ order.payment }}</span>
+                <span class="order-paid-tag" :class="{ paid: order.paymentPaid }">
+                  <AppIcon v-if="order.paymentPaid" name="check" :size="12" />
+                  {{ order.paymentPaid ? 'Lunas' : 'Belum Lunas' }}
+                </span>
+              </div>
+              <div>
+                <span class="admin-mcard-label">Tanggal</span>
+                <span>{{ order.date }}</span>
+              </div>
+              <div v-if="order.trackingNumber">
+                <span class="admin-mcard-label">No. Resi</span>
+                <span class="order-resi-line">{{ order.trackingNumber }}</span>
+              </div>
+            </div>
+
+            <div class="admin-mcard-actions">
+              <span class="admin-text-muted">Ketuk untuk kelola status</span>
+              <RouterLink :to="`/admin/orders/${order.code}`" class="admin-btn admin-btn-outline admin-btn-small">
+                Detail Pesanan
+                <AppIcon name="arrow-right" :size="14" />
+              </RouterLink>
+            </div>
+          </article>
+        </div>
+
+        <!-- Tampilan Tabel Desktop (>= 768px) -->
+        <div class="admin-table-wrap admin-table-desktop">
+          <table class="admin-table admin-orders-table">
+            <thead>
+              <tr>
+                <th>Kode Pesanan</th>
+                <th>Pelanggan &amp; Item</th>
+                <th>Total Belanja</th>
+                <th>Metode Bayar</th>
+                <th>Status &amp; Resi</th>
+                <th>Tanggal</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
               <tr v-for="order in orders" :key="order.code">
                 <td>
                   <strong class="admin-code">{{ order.code }}</strong>
@@ -247,11 +306,14 @@ onBeforeUnmount(() => {
                 </td>
                 <td>
                   <span>{{ order.payment }}</span>
-                  <small>{{ order.paymentPaid ? '✓ Lunas' : 'Belum Lunas' }}</small>
+                  <small class="order-paid-tag" :class="{ paid: order.paymentPaid }">
+                    <AppIcon v-if="order.paymentPaid" name="check" :size="12" />
+                    {{ order.paymentPaid ? 'Lunas' : 'Belum Lunas' }}
+                  </small>
                 </td>
                 <td>
                   <AdminBadge :tone="order.tone">{{ order.status }}</AdminBadge>
-                  <small v-if="order.trackingNumber" style="display: block; margin-top: 3px; color: #475569;">
+                  <small v-if="order.trackingNumber" class="order-resi-line">
                     Resi: {{ order.trackingNumber }}
                   </small>
                 </td>
@@ -262,9 +324,9 @@ onBeforeUnmount(() => {
                   </RouterLink>
                 </td>
               </tr>
-            </template>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="admin-table-foot">
@@ -272,20 +334,22 @@ onBeforeUnmount(() => {
         <div class="admin-pagination">
           <button
             type="button"
+            aria-label="Halaman sebelumnya"
             :disabled="meta.current_page <= 1 || loading"
             @click="fetchOrders(meta.current_page - 1)"
           >
-            ‹
+            <AppIcon name="chevron-left" :size="16" />
           </button>
-          <span style="padding: 0 8px; font-size: 0.85rem; font-weight: 600;">
+          <span class="pagination-page">
             {{ meta.current_page }} / {{ meta.last_page || 1 }}
           </span>
           <button
             type="button"
+            aria-label="Halaman berikutnya"
             :disabled="meta.current_page >= meta.last_page || loading"
             @click="fetchOrders(meta.current_page + 1)"
           >
-            ›
+            <AppIcon name="chevron-right" :size="16" />
           </button>
         </div>
       </div>
@@ -297,12 +361,40 @@ onBeforeUnmount(() => {
 .order-po-tag {
   display: inline-block;
   margin-left: 6px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
-  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  font-size: var(--fs-12);
   font-weight: 700;
+}
+
+.order-mcard-customer {
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-14);
+}
+
+.order-paid-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
+}
+
+.order-paid-tag.paid {
+  color: var(--c-success);
+  font-weight: 600;
+}
+
+.order-resi-line {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
 }
 </style>

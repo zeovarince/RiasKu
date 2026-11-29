@@ -17,48 +17,45 @@ function handleUnauthorized() {
   router.push({ name: targetRoute, query: { redirect: route.fullPath } })
 }
 
-async function dismissPreloader() {
+function dismissPreloader() {
+  try {
+    sessionStorage.setItem('riasku_pwa_booted', '1')
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+
+  if (typeof window.__RIASKU_PRELOADER_DELAY_TIMER__ === 'number') {
+    window.clearTimeout(window.__RIASKU_PRELOADER_DELAY_TIMER__)
+    window.__RIASKU_PRELOADER_DELAY_TIMER__ = undefined
+  }
+
   const preloader = document.getElementById('riasku-preloader')
-  if (!preloader || preloader.dataset.dismissed === 'true') {
-    document.documentElement.dataset.appReady = 'true'
-    return
-  }
-
-  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-  const minDisplayMs = prefersReduced ? 120 : 560
-  const bootStart = typeof window.__RIASKU_BOOT_START__ === 'number' ? window.__RIASKU_BOOT_START__ : 0
-
-  const fontWait = document.fonts?.ready
-    ? Promise.race([
-        document.fonts.ready,
-        new Promise((resolve) => window.setTimeout(resolve, 420)),
-      ])
-    : Promise.resolve()
-
-  await fontWait
-
-  const elapsed = performance.now() - bootStart
-  const remaining = Math.max(0, minDisplayMs - elapsed)
-  if (remaining > 0) {
-    await new Promise((resolve) => window.setTimeout(resolve, remaining))
-  }
-
-  if (preloader.dataset.dismissed === 'true') {
-    document.documentElement.dataset.appReady = 'true'
-    return
-  }
-
-  preloader.dataset.dismissed = 'true'
-  preloader.classList.add('is-exiting')
   document.documentElement.dataset.appReady = 'true'
+
+  if (!preloader || preloader.dataset.dismissed === 'true') {
+    preloader?.remove()
+    document.getElementById('riasku-preloader-style')?.remove()
+    return
+  }
+
+  const wasVisible = preloader.classList.contains('is-visible')
+  preloader.dataset.dismissed = 'true'
 
   const cleanup = () => {
     preloader.remove()
     document.getElementById('riasku-preloader-style')?.remove()
   }
 
-  const runningAnimations = typeof preloader.getAnimations === 'function' ? preloader.getAnimations() : []
-  if (runningAnimations.length === 0) {
+  if (!wasVisible) {
+    cleanup()
+    return
+  }
+
+  preloader.classList.remove('is-visible')
+  preloader.classList.add('is-exiting')
+
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  if (prefersReduced) {
     cleanup()
     return
   }
@@ -71,7 +68,7 @@ async function dismissPreloader() {
   }
 
   preloader.addEventListener('transitionend', finishOnce, { once: true })
-  window.setTimeout(finishOnce, 560)
+  window.setTimeout(finishOnce, 220)
 }
 
 onMounted(() => {

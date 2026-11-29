@@ -190,91 +190,106 @@ onUnmounted(() => {
   z-index: 1200;
   display: grid;
   place-items: center;
-  padding: 20px;
-  background: rgba(45, 25, 32, 0.56);
+  padding: var(--s-4);
+  background: rgb(63 38 48 / 0.56);
   backdrop-filter: blur(4px);
 }
 
 .barcode-modal-dialog {
   width: min(100%, 540px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 22px;
-  border: 1px solid #e6cbd1;
-  border-radius: 16px;
-  background: #fffdfc;
-  box-shadow: 0 24px 64px rgba(42, 20, 29, 0.28);
+  gap: var(--s-3);
+  padding: var(--s-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-2);
 }
 
 .barcode-modal-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--s-3);
 }
 
 .barcode-modal-eyebrow {
   display: inline-block;
-  font-family: 'Space Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: #9c4a63;
+  font-family: var(--font-body);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-primary);
   margin-bottom: 4px;
 }
 
 .barcode-modal-header h2 {
   margin: 0;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 21px;
-  color: #4a2c35;
+  font-family: var(--font-display);
+  font-size: var(--fs-20);
+  color: var(--c-text);
 }
 
 .barcode-modal-close {
-  width: 34px;
-  height: 34px;
-  border: 1px solid #ead6d9;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--c-border);
   border-radius: 50%;
-  background: #fff;
-  color: #4a2c35;
+  background: var(--c-surface);
+  color: var(--c-text);
   font-size: 22px;
   line-height: 1;
   display: grid;
   place-items: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .barcode-modal-close:hover {
-  background: #fadadd;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+}
+
+.barcode-modal-close:focus-visible,
+.barcode-camera-picker select:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
 }
 
 .barcode-camera-picker {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: #6b4e57;
+  gap: var(--s-2);
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .barcode-camera-picker select {
-  flex: 1;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid #dec2c8;
-  border-radius: 8px;
-  background: #fff;
-  color: #4a2c35;
-  font-size: 12px;
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
 }
 
 .barcode-viewport {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   overflow: hidden;
   background: #1b1115;
-  border: 1px solid #4a2c35;
+  border: 1px solid var(--c-text);
 }
 
 .barcode-video {
@@ -294,7 +309,7 @@ onUnmounted(() => {
   position: absolute;
   width: 24px;
   height: 24px;
-  border-color: #f6d6a8;
+  border-color: var(--c-warning-soft);
   border-style: solid;
 }
 
@@ -309,9 +324,9 @@ onUnmounted(() => {
   right: 6%;
   top: 50%;
   height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #eba9b8, #ffffff, #eba9b8, transparent);
-  box-shadow: 0 0 12px rgba(235, 169, 184, 0.9);
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, transparent, var(--c-primary-soft), #ffffff, var(--c-primary-soft), transparent);
+  box-shadow: 0 0 12px rgb(246 221 228 / 0.9);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -330,37 +345,37 @@ onUnmounted(() => {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(27, 17, 21, 0.72);
-  color: #fff9f7;
-  font-size: 13px;
+  background: rgb(27 17 21 / 0.72);
+  color: var(--c-bg);
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 
 .barcode-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.55;
-  color: #7d626a;
+  color: var(--c-text-2);
 }
 
 .barcode-error {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #f2bcc5;
-  background: #fff3f5;
-  color: #9e2f44;
-  font-size: 12px;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--c-danger) 28%, transparent);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  font-size: var(--fs-13);
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--s-2);
 }
 
 .barcode-modal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--s-2);
   flex-wrap: wrap;
 }
 

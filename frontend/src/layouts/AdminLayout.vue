@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
+import '@/assets/admin.css'
+import AppIcon from '@/components/AppIcon.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { logoutAdmin } from '@/services/adminAuthService'
@@ -153,9 +155,7 @@ async function signOut() {
                 <span v-else class="avatar-initial">{{ userInitial }}</span>
               </div>
               <span class="user-display-name">{{ userDisplayName }}</span>
-              <svg class="chevron-icon" :class="{ rotated: isDropdownOpen }" viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
-                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
-              </svg>
+              <AppIcon class="chevron-icon" :class="{ rotated: isDropdownOpen }" name="chevron-down" :size="16" />
             </button>
 
             <!-- Dropdown Menu -->
@@ -174,24 +174,24 @@ async function signOut() {
               <div class="dropdown-divider"></div>
 
               <button class="dropdown-action-btn" type="button" @click="openProfileModal">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <AppIcon name="user" :size="16" />
                 <span>Lihat Profil Admin</span>
               </button>
 
               <RouterLink to="/" class="dropdown-action-btn" @click="closeDropdown">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <AppIcon name="store" :size="16" />
                 <span>Lihat Toko Pelanggan</span>
               </RouterLink>
 
               <RouterLink to="/admin/settings" class="dropdown-action-btn" @click="closeDropdown">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <AppIcon name="settings" :size="16" />
                 <span>Pengaturan Toko</span>
               </RouterLink>
 
               <div class="dropdown-divider"></div>
 
               <button class="dropdown-action-btn logout-action" type="button" @click="signOut">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <AppIcon name="logout" :size="16" />
                 <span>Keluar (Logout)</span>
               </button>
             </div>
@@ -209,7 +209,9 @@ async function signOut() {
             <span class="eyebrow-badge">INFORMASI AKUN</span>
             <h2>Profil Administrator RiasKu</h2>
           </div>
-          <button class="modal-close-btn" type="button" aria-label="Tutup modal" @click="showProfileModal = false">×</button>
+          <button class="modal-close-btn" type="button" aria-label="Tutup modal" @click="showProfileModal = false">
+            <AppIcon name="x" :size="18" />
+          </button>
         </header>
 
         <div class="profile-modal-body">
@@ -239,7 +241,7 @@ async function signOut() {
             </div>
             <div class="detail-row">
               <span class="detail-label">Status Akun</span>
-              <span class="badge-verified">✓ Aktif &amp; Terverifikasi</span>
+              <span class="badge-verified admin-badge tone-green"><AppIcon name="check" :size="14" /> Aktif &amp; Terverifikasi</span>
             </div>
           </div>
         </div>
@@ -262,16 +264,17 @@ async function signOut() {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #f4faf6;
-  border: 1px solid #d4eedd;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-success-soft);
+  border: 1px solid color-mix(in srgb, var(--c-success) 25%, transparent);
 }
 
 .admin-status-label {
-  font-size: 11px;
+  display: none;
+  font-size: var(--fs-12);
   font-weight: 600;
-  color: #2e7d58;
+  color: var(--c-success);
 }
 
 .profile-dropdown-wrapper {
@@ -282,36 +285,46 @@ async function signOut() {
 .profile-trigger-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: #fdf2f8;
-  border: 1px solid #fbcfe8;
-  padding: 4px 12px 4px 5px;
-  border-radius: 9999px;
+  gap: var(--s-2);
+  min-height: var(--tap);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--r-pill);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
   font-family: inherit;
+  color: var(--c-text);
 }
 
 .profile-trigger-btn:hover,
 .profile-trigger-btn.active {
-  background: #fce7f3;
-  border-color: #f472b6;
-  box-shadow: 0 2px 8px rgba(244, 114, 182, 0.25);
+  background: var(--c-primary-soft);
+  border-color: var(--c-primary);
+}
+
+.profile-trigger-btn:focus-visible,
+.dropdown-action-btn:focus-visible,
+.modal-close-btn:focus-visible,
+.modal-btn-secondary:focus-visible,
+.modal-btn-primary:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
 }
 
 .user-avatar-circle {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #be185d, #831843);
-  color: #ffffff;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 11px;
+  font-size: var(--fs-12);
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(190, 24, 93, 0.3);
+  flex-shrink: 0;
 }
 
 .avatar-photo {
@@ -325,9 +338,10 @@ async function signOut() {
 }
 
 .user-display-name {
-  font-size: 12px;
+  display: none;
+  font-size: var(--fs-13);
   font-weight: 600;
-  color: #831843;
+  color: var(--c-text);
   max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -335,52 +349,57 @@ async function signOut() {
 }
 
 .chevron-icon {
-  color: #be185d;
-  transition: transform 0.2s ease;
+  color: var(--c-primary);
+  transition: transform var(--dur-1) var(--ease);
 }
 
 .chevron-icon.rotated {
   transform: rotate(180deg);
 }
 
-/* Dropdown Menu */
 .profile-dropdown-menu {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 240px;
-  background: #ffffff;
-  border: 1px solid #f3d4e2;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+  width: min(260px, calc(100vw - 24px));
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
   padding: 6px;
   z-index: 1000;
-  animation: fadeInDown 0.15s ease-out;
+  animation: fadeInDown var(--dur-1) var(--ease);
 }
 
 @keyframes fadeInDown {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .dropdown-user-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: var(--s-2) var(--s-3);
 }
 
 .dropdown-avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #be185d, #831843);
-  color: #ffffff;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-14);
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -398,16 +417,16 @@ async function signOut() {
 }
 
 .user-name-title {
-  font-size: 13px;
-  color: #3b1e2e;
+  font-size: var(--fs-14);
+  color: var(--c-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .user-email-subtitle {
-  font-size: 11px;
-  color: #8c717e;
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -415,80 +434,74 @@ async function signOut() {
 
 .dropdown-divider {
   height: 1px;
-  background: #f1e4eb;
+  background: var(--c-border);
   margin: 4px 0;
 }
 
 .dropdown-action-btn {
   width: 100%;
+  min-height: var(--tap);
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
   border: none;
   background: transparent;
-  color: #4b303d;
-  font-size: 12px;
+  color: var(--c-text);
+  font-size: var(--fs-13);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
   font-family: inherit;
   box-sizing: border-box;
 }
 
 .dropdown-action-btn:hover {
-  background: #fdf2f8;
-  color: #be185d;
-}
-
-.dropdown-action-btn svg {
-  color: #be185d;
-  flex-shrink: 0;
+  background: var(--c-surface-2);
+  color: var(--c-primary);
 }
 
 .logout-action {
-  color: #dc2626;
-}
-
-.logout-action svg {
-  color: #dc2626;
+  color: var(--c-danger);
 }
 
 .logout-action:hover {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
-/* Modal Profil */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(18, 14, 20, 0.75);
+  background: rgb(63 38 48 / 0.55);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2000;
-  padding: 1rem;
+  padding: var(--s-4);
 }
 
 .profile-modal-card {
-  background: #ffffff;
-  border-radius: 16px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
   width: 100%;
   max-width: 440px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-shadow: var(--shadow-2);
 }
 
 .profile-modal-header {
-  padding: 1.25rem 1.5rem;
+  padding: var(--s-4) var(--s-5);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  border-bottom: 1px solid #f0e6ec;
+  gap: var(--s-3);
+  border-bottom: 1px solid var(--c-border);
 }
 
 .header-title-box {
@@ -497,56 +510,67 @@ async function signOut() {
 }
 
 .eyebrow-badge {
-  font-size: 0.7rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #9d4c65;
+  color: var(--c-primary);
   text-transform: uppercase;
 }
 
 .profile-modal-header h2 {
-  font-size: 1.2rem;
-  color: #3b1e2e;
-  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-20);
+  color: var(--c-text);
+  margin: 4px 0 0;
 }
 
 .modal-close-btn {
+  width: var(--tap);
+  height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
   background: transparent;
-  border: none;
-  font-size: 1.75rem;
-  line-height: 1;
-  color: #8c717e;
+  border: 1px solid var(--c-border);
+  color: var(--c-text-2);
   cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal-close-btn:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
 }
 
 .profile-modal-body {
-  padding: 1.5rem;
+  padding: var(--s-5);
 }
 
 .profile-avatar-banner {
   display: flex;
   align-items: center;
-  gap: 14px;
-  background: #fdf5f8;
-  border: 1px solid #f3d4e2;
-  border-radius: 12px;
-  padding: 1rem;
-  margin-bottom: 1.25rem;
+  gap: var(--s-4);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--s-4);
+  margin-bottom: var(--s-4);
 }
 
 .profile-avatar-big {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #be185d, #831843);
-  color: #ffffff;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: var(--fs-20);
   font-weight: 700;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(190, 24, 93, 0.25);
+  flex-shrink: 0;
 }
 
 .profile-avatar-big img {
@@ -556,33 +580,36 @@ async function signOut() {
 }
 
 .avatar-banner-text h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.1rem;
-  color: #3b1e2e;
+  margin: 0 0 6px;
+  font-size: var(--fs-18);
+  color: var(--c-text);
 }
 
 .badge-role {
-  font-size: 0.72rem;
+  display: inline-flex;
+  font-size: var(--fs-12);
   font-weight: 700;
-  background: #ede9fe;
-  color: #6d28d9;
-  padding: 0.2rem 0.5rem;
-  border-radius: 9999px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-hover);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
 }
 
 .profile-details-list {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: var(--s-3);
 }
 
 .detail-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 0.65rem;
-  border-bottom: 1px dashed #f0e6ec;
-  font-size: 0.85rem;
+  gap: 6px var(--s-3);
+  padding-bottom: var(--s-2);
+  border-bottom: 1px dashed var(--c-border);
+  font-size: var(--fs-14);
 }
 
 .detail-row:last-child {
@@ -591,70 +618,65 @@ async function signOut() {
 }
 
 .detail-label {
-  color: #7d5a6c;
+  color: var(--c-text-2);
 }
 
 .detail-val {
-  color: #3b1e2e;
-}
-
-.badge-verified {
-  color: #15803d;
-  background: #dcfce7;
-  font-weight: 700;
-  font-size: 0.75rem;
-  padding: 0.2rem 0.55rem;
-  border-radius: 9999px;
+  color: var(--c-text);
+  word-break: break-word;
 }
 
 .profile-modal-footer {
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #f0e6ec;
+  padding: var(--s-4) var(--s-5);
+  border-top: 1px solid var(--c-border);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.75rem;
-  background: #faf8fa;
+  gap: var(--s-2);
+  background: var(--c-bg);
 }
 
 .modal-btn-secondary {
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid #e7cbd3;
-  color: #8e4c63;
-  background: #fff;
-  font-size: 11px;
-  font-weight: 700;
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
+  background: var(--c-surface);
+  font-size: var(--fs-13);
+  font-weight: 600;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .modal-btn-secondary:hover {
-  background: #fdf5f8;
+  border-color: var(--c-primary);
+  color: var(--c-primary);
 }
 
 .modal-btn-primary {
-  padding: 8px 16px;
-  border-radius: 8px;
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
   border: none;
-  color: #fff;
-  background: #d98da4;
-  font-size: 11px;
-  font-weight: 700;
+  color: var(--c-on-primary);
+  background: var(--c-primary);
+  font-size: var(--fs-13);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .modal-btn-primary:hover {
-  background: #c97894;
+  background: var(--c-primary-hover);
 }
 
-@media (max-width: 640px) {
+@media (min-width: 768px) {
   .user-display-name,
   .admin-status-label {
-    display: none;
+    display: inline;
   }
 }
 </style>

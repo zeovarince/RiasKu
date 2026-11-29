@@ -1,7 +1,8 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import ProductArtwork from '@/components/ProductArtwork.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import ProductImage from '@/components/ProductImage.vue'
 import { useVoiceAssistant } from '@/composables/useVoiceAssistant'
 import { useAiChatStore } from '@/stores/aiChat'
 import { useCartStore } from '@/stores/cart'
@@ -34,18 +35,19 @@ const mobileSidebarOpen = ref(false)
 const historySearch = ref('')
 const renamingToken = ref(null)
 const renameDraft = ref('')
+const keyboardInset = ref(0)
 
 const STARTER_META = [
-  { tag: 'KULIT & SHADE', hint: 'Cocokkan tekstur & warna shade' },
-  { tag: 'JASA RIAS', hint: 'Paket wisuda, lamaran & pengantin' },
-  { tag: 'STOK & PRE-ORDER', hint: 'Cek produk PO & estimasi hari' },
-  { tag: 'ORDER & COD', hint: 'Info bayar Surabaya & cek resi' },
+  { tag: 'Kulit & Shade', hint: 'Cocokkan tekstur & warna shade' },
+  { tag: 'Jasa Rias', hint: 'Paket wisuda, lamaran & pengantin' },
+  { tag: 'Stok & Pre-Order', hint: 'Cek produk PO & estimasi hari' },
+  { tag: 'Order & COD', hint: 'Info bayar Surabaya & cek resi' },
 ]
 
 const starterCards = computed(() => {
   return aiChat.suggestions.slice(0, 4).map((prompt, idx) => ({
     prompt,
-    tag: STARTER_META[idx]?.tag || 'REKOMENDASI',
+    tag: STARTER_META[idx]?.tag || 'Rekomendasi',
     hint: STARTER_META[idx]?.hint || 'Tanyakan langsung ke Asisten AI',
   }))
 })
@@ -115,8 +117,11 @@ function resizeTextarea() {
 
 function scrollToBottom() {
   nextTick(() => {
-    if (messagesContainer.value) {
+    if (!messagesContainer.value) return
+    if (hasConversationTurns.value) {
       messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    } else {
+      messagesContainer.value.scrollTop = 0
     }
   })
 }
@@ -231,7 +236,7 @@ function stockPillClass(product) {
 function stockBadgeText(product) {
   if (product.stock_label === 'Pre-Order') {
     return product.preorder_estimate_days
-      ? `Pre-Order · Est. ${product.preorder_estimate_days}h`
+      ? `Pre-Order · ${product.preorder_estimate_days}h`
       : 'Pre-Order'
   }
   return product.stock_label || 'Tersedia'
@@ -276,6 +281,12 @@ function openFullPage() {
   router.push('/ai-assistant')
 }
 
+function updateViewportInset() {
+  if (typeof window === 'undefined' || !window.visualViewport) return
+  const diff = Math.max(0, Math.round(window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop))
+  keyboardInset.value = diff > 90 ? diff : 0
+}
+
 watch(
   () => props.initialPrompt,
   (val) => {
@@ -288,9 +299,16 @@ watch(
 )
 
 onMounted(async () => {
+  window.visualViewport?.addEventListener('resize', updateViewportInset)
+  window.visualViewport?.addEventListener('scroll', updateViewportInset)
   await aiChat.initSession()
   nextTick(resizeTextarea)
   scrollToBottom()
+})
+
+onBeforeUnmount(() => {
+  window.visualViewport?.removeEventListener('resize', updateViewportInset)
+  window.visualViewport?.removeEventListener('scroll', updateViewportInset)
 })
 </script>
 
@@ -299,10 +317,14 @@ onMounted(async () => {
     class="ai-chat-panel"
     :class="[
       `mode-${mode}`,
-      { 'sidebar-collapsed': mode === 'page' && !desktopSidebarOpen, 'mobile-drawer-open': mode === 'page' && mobileSidebarOpen },
+      {
+        'sidebar-collapsed': mode === 'page' && !desktopSidebarOpen,
+        'mobile-drawer-open': mode === 'page' && mobileSidebarOpen,
+      },
     ]"
+    :style="keyboardInset ? { '--keyboard-inset': `${keyboardInset}px` } : undefined"
   >
-    <!-- SIDEBAR RIWAYAT MULTI-SESI (Mode Halaman Penuh) -->
+    <!-- SIDEBAR / DRAWER RIWAYAT MULTI-SESI (Mode Halaman Penuh) -->
     <template v-if="mode === 'page'">
       <div
         v-if="mobileSidebarOpen"
@@ -315,10 +337,10 @@ onMounted(async () => {
         <div class="ai-sidebar-top">
           <button
             type="button"
-            class="ai-new-chat-btn"
+            class="button button-primary ai-new-chat-btn"
             @click="handleStartNewChat"
           >
-            <span>＋</span>
+            <AppIcon name="plus" :size="17" />
             <span>Obrolan Baru</span>
           </button>
           <button
@@ -327,23 +349,23 @@ onMounted(async () => {
             aria-label="Tutup riwayat"
             @click="mobileSidebarOpen = false"
           >
-            ✕
+            <AppIcon name="x" :size="20" />
           </button>
         </div>
 
         <label class="ai-sidebar-search">
-          <span aria-hidden="true">⌕</span>
+          <AppIcon name="search" :size="16" class="search-ico" />
           <input
             v-model="historySearch"
             type="search"
-            placeholder="Cari riwayat obrolan..."
+            placeholder="Cari riwayat obrolan…"
             aria-label="Cari riwayat obrolan"
           />
         </label>
 
         <div class="ai-sessions-scroll">
           <p v-if="aiChat.isLoadingSessions && !aiChat.sessions.length" class="ai-sessions-empty">
-            Memuat riwayat sesi...
+            Memuat riwayat sesi…
           </p>
           <div v-else-if="!groupedSessions.length" class="ai-sessions-empty">
             Belum ada riwayat tersimpan. Mulai obrolan baru dan setiap sesi otomatis tersimpan di sini.
@@ -370,7 +392,9 @@ onMounted(async () => {
                   aria-label="Ubah judul sesi"
                   @keyup.escape="cancelRename"
                 />
-                <button type="submit" aria-label="Simpan judul">✓</button>
+                <button type="submit" aria-label="Simpan judul">
+                  <AppIcon name="check" :size="16" />
+                </button>
               </form>
 
               <template v-else>
@@ -392,7 +416,7 @@ onMounted(async () => {
                     aria-label="Ubah judul sesi"
                     @click.stop="beginRename(item)"
                   >
-                    ✎
+                    <AppIcon name="edit" :size="16" />
                   </button>
                   <button
                     type="button"
@@ -401,7 +425,7 @@ onMounted(async () => {
                     aria-label="Hapus sesi"
                     @click.stop="handleDeleteSession(item)"
                   >
-                    🗑
+                    <AppIcon name="trash" :size="16" />
                   </button>
                 </div>
               </template>
@@ -413,7 +437,6 @@ onMounted(async () => {
 
     <!-- MAIN CHAT STAGE -->
     <div class="ai-stage-main">
-      <!-- Top Bar -->
       <div class="ai-panel-toolbar">
         <div class="ai-toolbar-left">
           <button
@@ -423,43 +446,38 @@ onMounted(async () => {
             aria-label="Tampilkan atau sembunyikan riwayat"
             @click="desktopSidebarOpen = !desktopSidebarOpen; mobileSidebarOpen = !mobileSidebarOpen"
           >
-            ☰ Riwayat
+            <AppIcon name="menu" :size="18" />
+            <span>Riwayat</span>
           </button>
 
           <div class="ai-toolbar-title-wrap">
             <span class="online-dot"></span>
             <strong v-if="mode === 'page'" class="ai-stage-title">
-              {{ aiChat.activeSessionTitle || 'Asisten Cerdas RiasKu' }}
+              {{ aiChat.activeSessionTitle || 'Asisten RiasKu' }}
             </strong>
             <span v-else class="ai-stage-subtitle">Terhubung ke Katalog RiasKu</span>
           </div>
         </div>
 
         <div v-if="mode === 'modal'" class="ai-toolbar-actions">
-          <button
-            type="button"
-            class="ai-toolbar-btn"
-            @click="handleStartNewChat"
-          >
-            ↺ Percakapan Baru
+          <button type="button" class="ai-toolbar-btn" @click="handleStartNewChat">
+            <AppIcon name="refresh" :size="15" />
+            <span>Obrolan Baru</span>
           </button>
-          <button
-            type="button"
-            class="ai-toolbar-btn primary-link"
-            @click="openFullPage"
-          >
-            Buka Layar Penuh →
+          <button type="button" class="ai-toolbar-btn primary-link" @click="openFullPage">
+            <span>Layar Penuh</span>
+            <AppIcon name="arrow-up-right" :size="15" />
           </button>
         </div>
       </div>
 
-      <!-- Modal Quick Suggestions Strip (kept crisp on modal mode) -->
+      <!-- Modal Quick Suggestions -->
       <div v-if="mode === 'modal'" class="chat-suggestions" aria-label="Saran pertanyaan">
-        <span>PERTANYAAN POPULER</span>
         <button
           v-for="prompt in aiChat.suggestions"
           :key="prompt"
           type="button"
+          class="filter-pill suggestion-pill"
           :disabled="aiChat.isLoading"
           @click="handleSend(prompt)"
         >
@@ -467,7 +485,7 @@ onMounted(async () => {
         </button>
       </div>
 
-      <!-- Scrollable Message Area -->
+      <!-- Message Stream -->
       <div
         ref="messagesContainer"
         class="chat-messages"
@@ -475,12 +493,13 @@ onMounted(async () => {
         aria-live="polite"
       >
         <div class="chat-stream-inner">
-          <div v-if="aiChat.isHydrating" class="ai-hydrating-note">Memuat riwayat percakapan...</div>
+          <div v-if="aiChat.isHydrating" class="ai-hydrating-note">Memuat riwayat percakapan…</div>
 
-          <!-- Welcome Hero ala ChatGPT untuk Page Mode saat belum ada chat user -->
+          <!-- Welcome Hero (Page Mode) -->
           <div v-if="mode === 'page' && !hasConversationTurns && !aiChat.isHydrating" class="ai-welcome-hero">
-            <div class="ai-welcome-orb" aria-hidden="true">✦</div>
-            <span class="eyebrow-badge">RIASKU BEAUTY &amp; SHOPPING AI</span>
+            <div class="ai-welcome-orb" aria-hidden="true">
+              <AppIcon name="sparkles" :size="26" />
+            </div>
             <h1>Ada yang bisa RiasKu bantu hari ini?</h1>
             <p>
               Konsultasikan kecocokan shade, kandungan produk, ketersediaan stok &amp; Pre-Order, booking rias Surabaya, hingga status pesanan Anda.
@@ -497,47 +516,52 @@ onMounted(async () => {
               >
                 <span class="starter-tag">{{ card.tag }}</span>
                 <strong>{{ card.prompt }}</strong>
-                <small>{{ card.hint }} →</small>
+                <small>{{ card.hint }}</small>
               </button>
             </div>
           </div>
 
-          <!-- Render Chat Bubbles -->
+          <!-- Bubbles -->
           <template v-for="message in aiChat.messages" :key="message.id">
             <div
               v-if="!(mode === 'page' && !hasConversationTurns && message.id === 'welcome')"
               :class="['chat-bubble', message.role]"
             >
               <div v-if="message.role === 'assistant'" class="assistant-msg-shell">
-                <div class="assistant-msg-avatar" aria-hidden="true">✦</div>
+                <div class="assistant-msg-avatar" aria-hidden="true">
+                  <AppIcon name="sparkles" :size="18" />
+                </div>
                 <div class="assistant-msg-body">
                   <!-- eslint-disable-next-line vue/no-v-html -->
                   <div class="chat-bubble-markdown" v-html="formatChatMarkdown(message.content)"></div>
 
-                  <!-- Kartu Rekomendasi Produk Nyata -->
-                  <div
-                    v-if="message.recommended_products?.length"
-                    class="ai-rec-grid"
-                  >
+                  <!-- Kartu Rekomendasi Produk Nyata (seragam 1:1 ProductImage) -->
+                  <div v-if="message.recommended_products?.length" class="ai-rec-grid">
                     <div v-for="prod in message.recommended_products" :key="prod.id" class="ai-rec-card">
                       <div class="ai-rec-thumb">
-                        <img v-if="prod.image_url" :src="prod.image_url" :alt="prod.name" loading="lazy" />
-                        <ProductArtwork v-else :type="prod.art || 'cushion'" />
+                        <ProductImage
+                          :src="prod.image_url || ''"
+                          :alt="prod.name"
+                          :fallback-art="prod.art || 'cushion'"
+                          width="96"
+                          height="96"
+                          loading="lazy"
+                        />
                       </div>
                       <div class="ai-rec-info">
                         <strong>{{ prod.name }}</strong>
                         <div class="ai-rec-meta">
-                          <span class="ai-rec-price">{{ prod.price_label || formatRupiah(prod.retail_price) }}</span>
+                          <span class="ai-rec-price tabular-nums">{{ prod.price_label || formatRupiah(prod.retail_price) }}</span>
                           <span class="stock-pill" :class="stockPillClass(prod)">{{ stockBadgeText(prod) }}</span>
                         </div>
                         <div class="ai-rec-actions">
-                          <button type="button" class="ai-rec-btn-detail" @click="openProductDetail(prod.id)">
+                          <button type="button" class="button button-outline button-sm" @click="openProductDetail(prod.id)">
                             Lihat Produk
                           </button>
                           <button
                             v-if="prod.type === 'service'"
                             type="button"
-                            class="ai-rec-btn-cart"
+                            class="button button-primary button-sm"
                             @click="() => { if (mode === 'modal') ui.closeModal(); router.push('/consultation') }"
                           >
                             Konsultasi
@@ -545,25 +569,21 @@ onMounted(async () => {
                           <button
                             v-else
                             type="button"
-                            class="ai-rec-btn-cart"
+                            class="button button-soft button-sm"
                             :disabled="prod.stock_label === 'Stok Habis'"
                             @click="handleQuickCart(prod)"
                           >
-                            {{ prod.stock_label === 'Pre-Order' ? '＋ PO' : (prod.stock_label === 'Stok Habis' ? 'Habis' : '＋ Keranjang') }}
+                            {{ prod.stock_label === 'Pre-Order' ? '+ PO' : (prod.stock_label === 'Stok Habis' ? 'Habis' : '+ Keranjang') }}
                           </button>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Action Bar Per Pesan (Salin + Model Badge) -->
                   <div class="msg-action-bar">
-                    <button
-                      type="button"
-                      class="msg-action-btn"
-                      @click="copyMessage(message)"
-                    >
-                      {{ copiedMessageId === message.id ? '✓ Disalin' : '📋 Salin' }}
+                    <button type="button" class="msg-action-btn" @click="copyMessage(message)">
+                      <AppIcon :name="copiedMessageId === message.id ? 'check' : 'copy'" :size="15" />
+                      <span>{{ copiedMessageId === message.id ? 'Disalin' : 'Salin' }}</span>
                     </button>
 
                     <span v-if="providerChipLabel(message.provider)" class="msg-provider-tag">
@@ -573,14 +593,15 @@ onMounted(async () => {
                 </div>
               </div>
 
-              <!-- User Bubble -->
               <p v-else class="chat-bubble-text">{{ message.content }}</p>
             </div>
           </template>
 
           <div v-if="aiChat.isLoading" class="chat-bubble assistant ai-typing-bubble">
             <div class="assistant-msg-shell">
-              <div class="assistant-msg-avatar" aria-hidden="true">✦</div>
+              <div class="assistant-msg-avatar" aria-hidden="true">
+                <AppIcon name="sparkles" :size="18" />
+              </div>
               <div class="typing-dots">
                 <span>Asisten RiasKu sedang menyiapkan jawaban</span>
                 <i></i><i></i><i></i>
@@ -590,41 +611,47 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- Bottom Dock: Follow-ups, Notices & ChatGPT Pill Composer -->
+      <!-- Sticky Bottom Composer Dock -->
       <div class="ai-composer-dock">
         <div class="ai-composer-inner">
           <div v-if="latestFollowUps.length && !aiChat.isLoading" class="ai-followups">
-            <span>Lanjutkan tanya:</span>
             <button
               v-for="follow in latestFollowUps"
               :key="follow"
               type="button"
+              class="filter-pill followup-chip"
               @click="handleSend(follow)"
             >
               {{ follow }}
             </button>
           </div>
 
-          <p v-if="quickCartFeedback" class="ai-cart-toast" role="status">✓ {{ quickCartFeedback }}</p>
-          <p v-if="aiChat.error" class="form-error" role="alert">⚠️ {{ aiChat.error }}</p>
-          <p v-if="voice.voiceError.value" class="form-error" role="alert">🎙 {{ voice.voiceError.value }}</p>
+          <p v-if="quickCartFeedback" class="form-notice notice-success" role="status">
+            {{ quickCartFeedback }}
+          </p>
+          <p v-if="aiChat.error" class="form-error" role="alert">
+            {{ aiChat.error }}
+          </p>
+          <p v-if="voice.voiceError.value" class="form-error" role="alert">
+            {{ voice.voiceError.value }}
+          </p>
 
           <div v-if="voice.isListening.value" class="ai-stt-banner" role="status">
             <span class="stt-live-dot" aria-hidden="true"></span>
             <span class="stt-live-text">
-              Mendengarkan suara Anda (Bahasa Indonesia){{ voice.interimTranscript.value ? `: “${voice.interimTranscript.value}”` : '...' }}
+              Mendengarkan suara Anda (Bahasa Indonesia){{ voice.interimTranscript.value ? `: “${voice.interimTranscript.value}”` : '…' }}
             </span>
-            <button type="button" class="stt-stop-chip" @click="voice.stopListening()">Selesai</button>
+            <button type="button" class="button button-outline button-sm" @click="voice.stopListening()">Selesai</button>
           </div>
 
-          <form class="chat-composer ai-pill-composer" @submit.prevent="handleSend()">
+          <form class="ai-pill-composer" @submit.prevent="handleSend()">
             <textarea
               ref="composerInput"
               v-model="question"
               class="ai-composer-textarea"
               rows="1"
               maxlength="1000"
-              placeholder="Tulis pertanyaan produk, shade, Pre-Order, atau COD..."
+              placeholder="Tulis pertanyaan produk, shade, Pre-Order, atau COD…"
               aria-label="Pesan untuk asisten AI"
               :disabled="aiChat.isLoading"
               @keydown="handleComposerKeydown"
@@ -640,14 +667,7 @@ onMounted(async () => {
                 :disabled="aiChat.isLoading"
                 @click="handleMicToggle"
               >
-                <svg v-if="voice.isListening.value" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <rect x="6" y="6" width="12" height="12" rx="2.5" />
-                </svg>
-                <svg v-else viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" x2="12" y1="19" y2="22" />
-                </svg>
+                <AppIcon :name="voice.isListening.value ? 'stop' : 'mic'" :size="18" />
               </button>
 
               <button
@@ -656,13 +676,13 @@ onMounted(async () => {
                 aria-label="Kirim pesan"
                 :disabled="aiChat.isLoading || question.trim().length < 2"
               >
-                {{ aiChat.isLoading ? '…' : '➤' }}
+                <AppIcon name="send" :size="18" />
               </button>
             </div>
           </form>
 
           <p v-if="mode === 'page'" class="ai-composer-footnote">
-            Asisten RiasKu merujuk data katalog &amp; pesanan nyata · Tekan <strong>Enter</strong> kirim, <strong>Shift+Enter</strong> baris baru.
+            Asisten RiasKu merujuk data katalog &amp; pesanan nyata.
           </p>
         </div>
       </div>
@@ -671,427 +691,412 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* ============================================================
-   SHELL & MODE LAYOUTS
-   ============================================================ */
-.ai-chat-panel.mode-modal {
+.ai-chat-panel {
+  --keyboard-inset: 0px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  width: 100%;
+  color: var(--c-text);
+}
+
+.ai-chat-panel.mode-modal {
+  gap: var(--s-3);
+  height: min(72dvh, 600px);
 }
 
 .ai-chat-panel.mode-page {
   position: relative;
-  display: grid;
-  grid-template-columns: 288px minmax(0, 1fr);
-  height: calc(100vh - 74px);
-  min-height: 580px;
-  max-width: 1440px;
-  width: 100%;
-  margin: 0 auto;
-  border-top: 1px solid var(--border, #ead6d9);
-  background: #fffdfb;
+  flex: 1 1 auto;
+  height: calc(100dvh - var(--header-h) - var(--tabbar-h) - env(safe-area-inset-bottom, 0px));
   overflow: hidden;
-  transition: grid-template-columns 0.22s ease;
+  background: var(--c-bg);
 }
 
-.ai-chat-panel.mode-page.sidebar-collapsed {
-  grid-template-columns: 0px minmax(0, 1fr);
+@media (min-width: 1024px) {
+  .ai-chat-panel.mode-page {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    height: calc(100dvh - var(--header-h));
+  }
+
+  .ai-chat-panel.mode-page.sidebar-collapsed {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
 }
 
-/* ============================================================
-   LEFT HISTORY SIDEBAR (ChatGPT Style)
-   ============================================================ */
+/* History Sidebar (Mobile Slide-Over Drawer / Desktop Rail) */
+.ai-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1180;
+  background: rgb(63 38 48 / 0.45);
+}
+
 .ai-history-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 1200;
+  width: min(86vw, 310px);
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  background: #fdf6f7;
-  border-right: 1px solid #eedbe0;
-  padding: 14px 12px;
-  gap: 10px;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-right: 1px solid var(--c-border);
+  background: var(--c-surface);
+  transform: translateX(-105%);
+  transition: transform var(--dur-2) var(--ease);
+  overscroll-behavior: contain;
 }
 
-.ai-chat-panel.mode-page.sidebar-collapsed .ai-history-sidebar {
-  padding-inline: 0;
-  border-right: 0;
-  opacity: 0;
-  pointer-events: none;
+.ai-chat-panel.mobile-drawer-open .ai-history-sidebar {
+  transform: translateX(0);
+}
+
+@media (min-width: 1024px) {
+  .ai-sidebar-backdrop {
+    display: none;
+  }
+
+  .ai-history-sidebar {
+    position: static;
+    width: auto;
+    height: 100%;
+    overflow: hidden;
+    transform: none;
+  }
+
+  .ai-chat-panel.sidebar-collapsed .ai-history-sidebar {
+    padding: 0;
+    border-right: 0;
+    visibility: hidden;
+  }
 }
 
 .ai-sidebar-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-2);
 }
 
 .ai-new-chat-btn {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid #d9b2be;
-  background: #ffffff;
-  color: #4a2c35;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(74, 44, 53, 0.04);
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-.ai-new-chat-btn:hover:not(:disabled) {
-  background: #fff0f4;
-  transform: translateY(-1px);
+  flex: 1 1 auto;
 }
 
 .ai-sidebar-close-mobile {
-  display: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid #e5ccd3;
-  background: #fff;
-  color: #4a2c35;
+  width: var(--tap);
+  height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+@media (min-width: 1024px) {
+  .ai-sidebar-close-mobile {
+    display: none;
+  }
 }
 
 .ai-sidebar-search {
+  min-height: var(--tap);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 11px;
-  border-radius: 10px;
-  border: 1px solid #ebd7dc;
-  background: #ffffff;
-  color: #8c777b;
-  font-size: 12px;
+  gap: var(--s-2);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-bg);
 }
+
+.ai-sidebar-search:focus-within {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px rgb(156 74 99 / 0.14);
+}
+
+.search-ico {
+  color: var(--c-text-3);
+  flex: 0 0 auto;
+}
+
 .ai-sidebar-search input {
   width: 100%;
+  min-width: 0;
   border: 0;
-  outline: 0;
+  outline: none;
   background: transparent;
-  color: #4a2c35;
-  font-size: 12px;
+  font-size: var(--fs-16);
+  color: var(--c-text);
 }
 
 .ai-sessions-scroll {
-  flex: 1;
+  flex: 1 1 auto;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-right: 2px;
+  gap: var(--s-4);
+  overscroll-behavior: contain;
 }
 
 .ai-sessions-empty {
-  padding: 18px 10px;
+  padding: var(--s-4);
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
   text-align: center;
-  font-size: 12px;
-  line-height: 1.55;
-  color: #8c777b;
 }
 
 .ai-session-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .ai-session-group-label {
-  padding: 2px 8px;
-  font-size: 10px;
+  padding: 0 var(--s-2);
+  font-size: var(--fs-13);
   font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: #9c7a84;
+  color: var(--c-text-2);
 }
 
 .ai-session-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  border-radius: 10px;
-  padding: 3px;
-  transition: background 0.15s ease;
+  gap: var(--s-1);
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
 }
-.ai-session-row:hover { background: rgba(156, 74, 99, 0.08); }
+
 .ai-session-row.active {
-  background: #f9dfe6;
-  border: 1px solid #eabcc8;
+  border-color: var(--c-border);
+  background: var(--c-surface-2);
 }
 
 .ai-session-select {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  text-align: left;
+  min-height: var(--tap);
+  padding: 6px var(--s-2);
   border: 0;
   background: transparent;
-  padding: 6px 8px;
+  text-align: left;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  cursor: pointer;
 }
 
 .ai-session-title {
-  font-size: 12.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
-  color: #3b1e2e;
-  white-space: nowrap;
+  color: var(--c-text);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ai-session-preview {
-  font-size: 11px;
-  color: #856b72;
-  white-space: nowrap;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ai-session-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
-  opacity: 0.7;
-  padding-right: 4px;
+  flex: 0 0 auto;
 }
-.ai-session-row:hover .ai-session-actions,
-.ai-session-row.active .ai-session-actions { opacity: 1; }
 
 .ai-session-icon-btn {
-  width: 24px;
-  height: 24px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: transparent;
-  color: #72515c;
-  font-size: 12px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
+  color: var(--c-text-2);
 }
-.ai-session-icon-btn:hover { background: #ffffff; color: #3b1e2e; }
-.ai-session-icon-btn.danger:hover { color: #b91c1c; }
+
+.ai-session-icon-btn:hover {
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+}
+
+.ai-session-icon-btn.danger:hover {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
 
 .ai-session-rename-form {
-  flex: 1;
+  width: 100%;
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--s-1);
 }
+
 .ai-session-rename-form input {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid #9c4a63;
-  font-size: 12px;
-  outline: 0;
+  min-height: var(--tap);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--c-primary);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  font-size: var(--fs-16);
 }
+
 .ai-session-rename-form button {
-  padding: 4px 8px;
-  border-radius: 6px;
+  width: var(--tap);
+  height: var(--tap);
   border: 0;
-  background: #9c4a63;
-  color: #fff;
-  font-size: 12px;
+  border-radius: var(--r-sm);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  display: grid;
+  place-items: center;
 }
 
-.ai-sidebar-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid #ecd8de;
-}
-
-.ai-engine-card {
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid #f3d5a5;
-  background: #fffaf0;
-  font-size: 11px;
-  color: #7c521b;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.ai-engine-card.is-live {
-  border-color: #bbf7d0;
-  background: #f0fdf4;
-  color: #166534;
-}
-.ai-engine-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.engine-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.ai-engine-card code {
-  font-size: 10px;
-  background: rgba(0, 0, 0, 0.06);
-  padding: 1px 4px;
-  border-radius: 4px;
-}
-
-/* ============================================================
-   RIGHT MAIN STAGE & TOOLBAR
-   ============================================================ */
+/* Main Stage */
 .ai-stage-main {
-  display: flex;
-  flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   height: 100%;
-  background: #fffdfb;
+  display: flex;
+  flex-direction: column;
 }
 
 .ai-panel-toolbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--muted, #7d636c);
-}
-
-.mode-page .ai-panel-toolbar {
-  padding: 11px 22px;
-  border-bottom: 1px solid #f0e0e4;
-  background: rgba(255, 253, 251, 0.94);
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
 }
 
 .mode-modal .ai-panel-toolbar {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+  padding: 0 0 var(--s-2);
+  background: transparent;
 }
 
 .ai-toolbar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s-2);
   min-width: 0;
-  flex: 1;
 }
 
 .ai-sidebar-toggle-btn {
-  padding: 6px 11px;
-  border-radius: 9px;
-  border: 1px solid #e6d1d7;
-  background: #fff;
-  color: #4a2c35;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  flex: 0 0 auto;
 }
-.ai-sidebar-toggle-btn:hover { background: #fdf1f4; }
 
 .ai-toolbar-title-wrap {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-2);
   min-width: 0;
 }
 
 .ai-stage-title {
-  font-size: 14px;
-  color: #3b1e2e;
-  white-space: nowrap;
+  font-size: var(--fs-16);
+  color: var(--c-text);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ai-stage-subtitle {
-  font-size: 11px;
+  font-size: var(--fs-14);
   font-weight: 600;
-  white-space: nowrap;
-}
-
-.ai-engine-pill {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
-  white-space: nowrap;
-}
-.ai-engine-pill.is-real {
-  background: #dcfce7;
-  color: #166534;
-  border-color: #bbf7d0;
+  color: var(--c-text-2);
 }
 
 .ai-toolbar-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
+  gap: var(--s-2);
 }
 
 .ai-toolbar-btn {
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border, #edd6dc);
-  background: #fff;
-  color: var(--ink, #4a2c35);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.ai-toolbar-btn:hover:not(:disabled) { background: var(--pink, #fdf1f4); }
-.ai-toolbar-btn.primary-link {
-  color: var(--rose, #a54865);
-  border-color: #f3cdd7;
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-13);
+  font-weight: 600;
 }
 
-/* ============================================================
-   MESSAGE STREAM & WELCOME SCREEN
-   ============================================================ */
-.mode-page .chat-messages {
-  flex: 1;
+.ai-toolbar-btn.primary-link {
+  background: var(--c-primary-soft);
+  border-color: transparent;
+}
+
+.chat-suggestions {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  flex: 0 0 auto;
+}
+
+.chat-suggestions::-webkit-scrollbar {
+  display: none;
+}
+
+.suggestion-pill {
+  font-size: var(--fs-13);
+}
+
+/* Messages */
+.chat-messages {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 24px 20px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: var(--s-4);
+  overscroll-behavior: contain;
 }
 
-.mode-modal .modal-chat-messages {
-  min-height: 250px;
-  max-height: 44vh;
-  overflow-y: auto;
-  padding: 14px;
-  border: 1px solid var(--border, #edd6dc);
-  border-radius: 12px;
-  background: #fffaf9;
+.mode-modal .chat-messages {
+  padding: var(--s-2) 0;
 }
 
 .chat-stream-inner {
-  width: 100%;
   max-width: 780px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--s-4);
+}
+
+.ai-hydrating-note {
+  text-align: center;
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
 }
 
 .ai-welcome-hero {
@@ -1099,523 +1104,407 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 28px 10px 12px;
-  gap: 10px;
+  padding: var(--s-6) 0 var(--s-4);
+  gap: var(--s-3);
 }
 
 .ai-welcome-orb {
-  width: 60px;
-  height: 60px;
-  border-radius: 18px;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-pill);
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
   display: grid;
   place-items: center;
-  font-size: 28px;
-  color: #fff;
-  background: linear-gradient(135deg, #d7728f 0%, #9c4a63 100%);
-  box-shadow: 0 10px 28px rgba(156, 74, 99, 0.25);
-  margin-bottom: 4px;
 }
 
 .ai-welcome-hero h1 {
-  margin: 4px 0 2px;
-  font-family: var(--serif);
-  font-size: clamp(26px, 2.8vw, 34px);
-  font-weight: 600;
-  color: #3b1e2e;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem);
+  color: var(--c-text);
 }
 
 .ai-welcome-hero p {
-  max-width: 560px;
-  margin: 0 0 12px;
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: #745c63;
+  margin: 0;
+  max-width: 56ch;
+  font-size: var(--fs-16);
+  color: var(--c-text-2);
+  line-height: var(--lh-normal);
 }
 
 .ai-starter-grid {
   width: 100%;
+  margin-top: var(--s-3);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 1fr;
+  gap: var(--s-3);
   text-align: left;
+}
+
+@media (min-width: 768px) {
+  .ai-starter-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .ai-starter-card {
+  padding: var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid #ecd8de;
-  background: #ffffff;
-  color: #3b1e2e;
+  gap: 6px;
   text-align: left;
-  cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
-}
-.ai-starter-card:hover:not(:disabled) {
-  border-color: #c97b92;
-  background: #fff9fb;
-  box-shadow: 0 8px 20px rgba(74, 44, 53, 0.07);
-  transform: translateY(-2px);
-}
-.starter-tag {
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.7px;
-  color: #9c4a63;
-}
-.ai-starter-card strong {
-  font-size: 13px;
-  line-height: 1.4;
-}
-.ai-starter-card small {
-  font-size: 11px;
-  color: #8c777b;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
 }
 
-/* ============================================================
-   BUBBLES, MARKDOWN, CARDS & MESSAGE ACTIONS
-   ============================================================ */
-.chat-bubble {
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.ai-starter-card:hover:not(:disabled) {
+  border-color: var(--c-primary);
+  background: var(--c-surface-2);
+}
+
+.starter-tag {
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.ai-starter-card strong {
+  font-size: var(--fs-14);
+  color: var(--c-text);
+}
+
+.ai-starter-card small {
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .chat-bubble.user {
   align-self: flex-end;
-  max-width: 78%;
-  padding: 11px 16px;
-  border-radius: 18px 18px 4px 18px;
-  border: 1px solid #ecc0cb;
-  background: linear-gradient(145deg, #fde8ed 0%, #fadadd 100%);
-  color: #3b1e2e;
-  box-shadow: 0 2px 8px rgba(156, 74, 99, 0.08);
+  max-width: min(85%, 520px);
+}
+
+.chat-bubble-text {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--fs-16);
+  line-height: var(--lh-normal);
+  white-space: pre-wrap;
 }
 
 .chat-bubble.assistant {
-  align-self: stretch;
+  align-self: flex-start;
+  width: 100%;
 }
 
 .assistant-msg-shell {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--s-3);
 }
 
 .assistant-msg-avatar {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-pill);
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
   display: grid;
   place-items: center;
-  background: #f9dce4;
-  border: 1px solid #e7b5c3;
-  color: #9c4a63;
-  font-size: 14px;
-  margin-top: 2px;
+  flex: 0 0 auto;
 }
 
 .assistant-msg-body {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 12px 16px;
-  border-radius: 16px;
-  border: 1px solid #f0e0e4;
-  background: #ffffff;
-  box-shadow: 0 2px 10px rgba(74, 44, 53, 0.03);
-}
-
-.chat-bubble-text {
-  margin: 0;
-  white-space: pre-line;
-  font-size: 13.5px;
-  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
 }
 
 .chat-bubble-markdown {
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: #3b1e2e;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: 4px var(--r-lg) var(--r-lg) var(--r-lg);
+  background: var(--c-surface);
+  font-size: var(--fs-16);
+  line-height: var(--lh-normal);
+  color: var(--c-text);
 }
-.chat-bubble-markdown :deep(.chat-md-p) { margin: 0 0 8px; }
-.chat-bubble-markdown :deep(.chat-md-p:last-child) { margin-bottom: 0; }
-.chat-bubble-markdown :deep(.chat-md-heading) {
-  margin: 8px 0 4px;
-  font-family: var(--serif);
-  font-size: 15px;
-  color: #3b1e2e;
+
+.chat-bubble-markdown :deep(p) {
+  margin: 0 0 var(--s-2);
 }
-.chat-bubble-markdown :deep(.chat-md-list) {
-  margin: 4px 0 8px;
-  padding-left: 18px;
+
+.chat-bubble-markdown :deep(p:last-child) {
+  margin-bottom: 0;
 }
-.chat-bubble-markdown :deep(.chat-md-list li) { margin-bottom: 3px; }
-.chat-bubble-markdown :deep(.chat-inline-code) {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  background: #fdf1f4;
-  color: #8f3551;
-  padding: 1px 5px;
-  border-radius: 5px;
+
+.chat-bubble-markdown :deep(ul),
+.chat-bubble-markdown :deep(ol) {
+  margin: var(--s-2) 0;
+  padding-left: var(--s-5);
+}
+
+/* Recommended Product Cards Inside Chat */
+.ai-rec-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-3);
+}
+
+@media (min-width: 768px) {
+  .ai-rec-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ai-rec-card {
+  display: flex;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.ai-rec-thumb {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--c-surface-2);
+  flex: 0 0 auto;
+}
+
+.ai-rec-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-rec-info strong {
+  font-size: var(--fs-14);
+  color: var(--c-text);
+  line-height: 1.3;
+}
+
+.ai-rec-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-rec-price {
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.ai-rec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: auto;
 }
 
 .msg-action-bar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px dashed #f1dfe4;
+  gap: var(--s-3);
 }
 
 .msg-action-btn {
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid #ebd7dc;
-  background: #fff9fb;
-  color: #6f4e59;
-  font-size: 11px;
+  min-height: 36px;
+  padding: 4px var(--s-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-size: var(--fs-13);
   font-weight: 600;
-  cursor: pointer;
 }
-.msg-action-btn:hover { background: #fdebf0; color: #3b1e2e; }
-.msg-action-btn.active {
-  border-color: #9c4a63;
-  background: #9c4a63;
-  color: #ffffff;
+
+.msg-action-btn:hover {
+  background: var(--c-surface-2);
+  color: var(--c-primary);
 }
 
 .msg-provider-tag {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: #9c828a;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .typing-dots {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid #f0e0e4;
-  font-size: 12.5px;
-  color: #7d636c;
+  gap: 6px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
 }
+
 .typing-dots i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #c86481;
-  animation: dot-bounce 1s infinite ease-in-out;
-}
-.typing-dots i:nth-child(3) { animation-delay: 0.15s; }
-.typing-dots i:nth-child(4) { animation-delay: 0.3s; }
-
-@keyframes dot-bounce {
-  0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
-  40% { transform: scale(1.1); opacity: 1; }
+  background: var(--c-primary);
+  opacity: 0.6;
 }
 
-/* Recommendation Cards */
-.ai-rec-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px;
-  margin-top: 10px;
-}
-.mode-modal .ai-rec-grid {
-  grid-template-columns: 1fr;
-}
-
-.ai-rec-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: 12px;
-  border: 1px solid #efd8de;
-  background: #fffaf9;
-  color: #3b1e2e;
-}
-
-.ai-rec-thumb {
-  width: 50px;
-  height: 50px;
-  flex-shrink: 0;
-  border-radius: 9px;
-  border: 1px solid #f0dfe1;
-  background: #ffffff;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-.ai-rec-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.ai-rec-thumb :deep(.product-artwork) { width: 38px; height: 38px; }
-
-.ai-rec-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ai-rec-info strong { font-size: 12px; line-height: 1.25; color: #3b1e2e; }
-.ai-rec-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.ai-rec-price { font-size: 12px; font-weight: 700; color: #a54865; }
-.ai-rec-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-
-.ai-rec-btn-detail,
-.ai-rec-btn-cart {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.ai-rec-btn-detail { border: 1px solid #d9bdc5; background: #ffffff; color: #4a2c35; }
-.ai-rec-btn-cart { border: 1px solid #a54865; background: #a54865; color: #ffffff; }
-.ai-rec-btn-cart:disabled { opacity: 0.45; cursor: not-allowed; }
-
-/* ============================================================
-   COMPOSER DOCK (Floating Pill ala ChatGPT)
-   ============================================================ */
+/* Composer Dock (Sticky above mobile keyboard) */
 .ai-composer-dock {
-  background: linear-gradient(180deg, rgba(255, 253, 251, 0) 0%, #fffdfb 22%);
+  flex: 0 0 auto;
+  padding: var(--s-3) var(--s-4);
+  padding-bottom: calc(var(--s-3) + var(--keyboard-inset, 0px));
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
 }
-.mode-page .ai-composer-dock {
-  padding: 8px 20px 14px;
+
+.mode-modal .ai-composer-dock {
+  padding: var(--s-2) 0 0;
+  background: transparent;
 }
 
 .ai-composer-inner {
-  width: 100%;
   max-width: 780px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
 
 .ai-followups {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.ai-followups span { font-size: 10px; font-weight: 700; color: var(--muted, #7d636c); }
-.ai-followups button {
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px dashed #d7b2be;
-  background: #fff8fa;
-  color: #7c3149;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ai-followups button:hover { background: #fdeef2; }
-
-.ai-cart-toast {
-  margin: 0;
-  padding: 7px 11px;
-  border-radius: 8px;
-  background: #e6f4ea;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-  font-size: 11.5px;
-  font-weight: 600;
+  gap: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.ai-pill-composer {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 8px 10px 8px 16px;
-  border-radius: 24px;
-  border: 1.5px solid #e3c8cf;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(74, 44, 53, 0.06);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-.ai-pill-composer:focus-within {
-  border-color: #9c4a63;
-  box-shadow: 0 8px 28px rgba(156, 74, 99, 0.12);
+.ai-followups::-webkit-scrollbar {
+  display: none;
 }
 
-.ai-composer-textarea {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  resize: none;
-  background: transparent;
-  color: #3b1e2e;
-  font-size: 13.5px;
-  line-height: 1.45;
-  padding: 6px 0;
-  max-height: 150px;
-}
-.ai-composer-textarea::placeholder { color: #9c868d; }
-
-.ai-composer-buttons {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.ai-icon-action {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid #ebd7dc;
-  background: #fff9fb;
-  color: #5c3a46;
-  font-size: 15px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.ai-icon-action:hover:not(:disabled) { background: #fdebf0; }
-.ai-icon-action.recording {
-  border-color: #ef4444;
-  background: #fee2e2;
-  color: #b91c1c;
-  animation: mic-pulse 1s infinite;
+.followup-chip {
+  font-size: var(--fs-13);
 }
 
 .ai-stt-banner {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  border-radius: 12px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
-  font-size: 12px;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--c-primary-soft);
+  color: var(--c-text);
+  font-size: var(--fs-13);
 }
+
 .stt-live-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #ef4444;
-  flex-shrink: 0;
+  background: var(--c-danger);
+  flex: 0 0 auto;
 }
+
 .stt-live-text {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 600;
+  flex: 1 1 auto;
 }
-.stt-stop-chip {
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid #fca5a5;
-  background: #ffffff;
-  color: #991b1b;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
+
+.ai-pill-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-2);
+  padding: 6px 6px 6px var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xl);
+  background: var(--c-bg);
+}
+
+.ai-pill-composer:focus-within {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px rgb(156 74 99 / 0.14);
+}
+
+.ai-composer-textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: var(--fs-16);
+  line-height: 1.4;
+  resize: none;
+  max-height: 150px;
+  color: var(--c-text);
+}
+
+.ai-composer-textarea::placeholder {
+  color: var(--c-text-3);
+}
+
+.ai-composer-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.ai-icon-action,
+.ai-send-circle {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+}
+
+.ai-icon-action {
+  background: transparent;
+  color: var(--c-text-2);
+}
+
+.ai-icon-action:hover:not(:disabled) {
+  background: var(--c-surface-2);
+  color: var(--c-primary);
+}
+
+.ai-icon-action.recording {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 
 .ai-send-circle {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #4a2c35;
-  background: #eba9b8;
-  color: #3b1e2e;
-  font-size: 15px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
 }
-.ai-send-circle:hover:not(:disabled) { background: #e49aab; }
-.ai-send-circle:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.ai-send-circle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 .ai-composer-footnote {
   margin: 0;
   text-align: center;
-  font-size: 10.5px;
-  color: #9c828a;
-}
-
-.ai-hydrating-note {
-  font-size: 12px;
-  color: var(--muted, #7d636c);
-  text-align: center;
-  padding: 16px;
-}
-
-@keyframes mic-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
-  50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-}
-
-/* ============================================================
-   RESPONSIVE MOBILE DRAWER (< 900px)
-   ============================================================ */
-.ai-sidebar-backdrop { display: none; }
-
-@media (max-width: 900px) {
-  .ai-chat-panel.mode-page,
-  .ai-chat-panel.mode-page.sidebar-collapsed {
-    grid-template-columns: 1fr;
-    height: calc(100vh - 72px);
-  }
-
-  .ai-history-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: min(300px, 85vw);
-    z-index: 160;
-    transform: translateX(-105%);
-    transition: transform 0.22s ease;
-    box-shadow: 8px 0 32px rgba(48, 29, 36, 0.2);
-  }
-
-  .ai-chat-panel.mode-page.mobile-drawer-open .ai-history-sidebar {
-    transform: translateX(0);
-    opacity: 1;
-    pointer-events: auto;
-    padding: 14px 12px;
-  }
-
-  .ai-sidebar-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 150;
-    background: rgba(48, 29, 36, 0.45);
-  }
-
-  .ai-sidebar-close-mobile {
-    display: grid;
-    place-items: center;
-  }
-
-  .ai-starter-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 560px) {
-  .mode-page .ai-panel-toolbar { padding: 10px 12px; }
-  .mode-page .chat-messages { padding: 14px 12px; }
-  .mode-page .ai-composer-dock { padding: 6px 10px 10px; }
-  .ai-engine-pill { display: none; }
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
 }
 </style>

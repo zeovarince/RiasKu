@@ -5,12 +5,12 @@ import RatingStars from '@/components/RatingStars.vue'
 const props = defineProps({
   reviews: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   loading: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 const averageRating = computed(() => {
@@ -26,7 +26,7 @@ function formatDate(dateString) {
   return new Intl.DateTimeFormat('id-ID', {
     day: 'numeric',
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
   }).format(date)
 }
 </script>
@@ -34,14 +34,14 @@ function formatDate(dateString) {
 <template>
   <div class="review-list-wrapper">
     <div class="review-summary">
-      <div class="summary-score">{{ averageRating || '0.0' }}</div>
+      <div class="summary-score tabular-nums">{{ averageRating || '0.0' }}</div>
       <div class="summary-meta">
-        <RatingStars :model-value="averageRating" size="1.25rem" />
+        <RatingStars :model-value="averageRating" size="1.15rem" />
         <p>{{ reviews.length }} ulasan pembeli</p>
       </div>
     </div>
 
-    <p v-if="loading" class="review-state">Memuat ulasan...</p>
+    <p v-if="loading" class="review-state">Memuat ulasan…</p>
     <p v-else-if="!reviews.length" class="review-state">
       Belum ada ulasan untuk produk ini. Jadilah yang pertama memberi ulasan!
     </p>
@@ -52,7 +52,7 @@ function formatDate(dateString) {
           <strong>{{ review.user_name || 'Pembeli RiasKu' }}</strong>
           <span class="review-date">{{ formatDate(review.created_at) }}</span>
         </div>
-        <RatingStars :model-value="Number(review.rating)" size="1rem" />
+        <RatingStars :model-value="Number(review.rating)" size="0.95rem" />
         <p class="review-comment">{{ review.comment }}</p>
       </li>
     </ul>
@@ -63,34 +63,36 @@ function formatDate(dateString) {
 .review-list-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--s-4);
 }
 
 .review-summary {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  background: #faf7f8;
-  border: 1px solid #ece7e9;
-  border-radius: 12px;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
 }
 
 .summary-score {
-  font-size: 2.25rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-32);
   font-weight: 700;
   line-height: 1;
+  color: var(--c-text);
 }
 
 .summary-meta p {
-  margin: 0.25rem 0 0;
-  font-size: 0.9rem;
-  color: #6b7280;
+  margin: 4px 0 0;
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
 }
 
 .review-state {
-  color: #6b7280;
-  font-size: 0.95rem;
+  color: var(--c-text-2);
+  font-size: var(--fs-14);
   margin: 0;
 }
 
@@ -100,31 +102,39 @@ function formatDate(dateString) {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: var(--s-3);
 }
 
 .review-card {
-  border: 1px solid #ece7e9;
-  border-radius: 12px;
-  padding: 1rem 1.25rem;
-  background: #fff;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: var(--s-4);
+  background: var(--c-surface);
 }
 
 .review-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: 6px;
+}
+
+.review-card-header strong {
+  font-size: var(--fs-16);
+  color: var(--c-text);
 }
 
 .review-date {
-  font-size: 0.82rem;
-  color: #6b7280;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .review-comment {
-  margin: 0.6rem 0 0;
-  line-height: 1.5;
+  margin: var(--s-2) 0 0;
+  font-size: var(--fs-14);
+  color: var(--c-text);
+  line-height: var(--lh-normal);
 }
 </style>

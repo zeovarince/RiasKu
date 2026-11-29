@@ -3,6 +3,9 @@ import { ref, computed, onMounted } from 'vue'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminBadge from './AdminBadge.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppEmptyState from '@/components/AppEmptyState.vue'
 import { adminService } from '@/services/adminService'
 
 const categories = ref([])
@@ -147,19 +150,23 @@ onMounted(() => {
     <div v-if="successMessage" class="admin-alert-banner success" role="status">
       <AdminIcon name="check" :size="18" />
       <span>{{ successMessage }}</span>
-      <button type="button" class="admin-alert-close" aria-label="Tutup notifikasi" @click="successMessage = ''">×</button>
+      <button type="button" class="admin-alert-close" aria-label="Tutup notifikasi" @click="successMessage = ''">
+        <AppIcon name="x" :size="18" />
+      </button>
     </div>
 
     <div v-if="errorMessage" class="admin-alert-banner danger" role="alert">
       <AdminIcon name="alert-triangle" :size="18" />
       <span>{{ errorMessage }}</span>
-      <button type="button" class="admin-alert-close" aria-label="Tutup peringatan" @click="errorMessage = ''">×</button>
+      <button type="button" class="admin-alert-close" aria-label="Tutup peringatan" @click="errorMessage = ''">
+        <AppIcon name="x" :size="18" />
+      </button>
     </div>
 
     <!-- Inline Add/Edit Form -->
     <article v-if="showForm" class="admin-panel admin-add-inline">
       <div class="admin-panel-heading">
-        <h3>{{ editingCategory ? 'Ubah Nama Kategori' : 'Tambah Kategori Baru' }}</h3>
+        <h2>{{ editingCategory ? 'Ubah Nama Kategori' : 'Tambah Kategori Baru' }}</h2>
       </div>
       <form class="admin-category-form" @submit.prevent="saveCategory">
         <label class="admin-field">
@@ -197,116 +204,133 @@ onMounted(() => {
         </label>
       </div>
 
-      <div class="admin-table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Nama Kategori</th>
-              <th>Slug</th>
-              <th>Jumlah Produk</th>
-              <th>Tanggal Dibuat</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="loading">
-              <td colspan="5" class="admin-empty">Memuat kategori...</td>
-            </tr>
-            <tr v-else-if="!filteredCategories.length">
-              <td colspan="5" class="admin-empty">Tidak ada kategori ditemukan.</td>
-            </tr>
-            <tr v-for="category in filteredCategories" :key="category.id">
-              <td>
-                <div class="admin-category-name">
-                  <span class="admin-category-symbol">{{ (category.name || '').slice(0, 1) }}</span>
+      <AppSkeleton v-if="loading" variant="list" :count="4" />
+
+      <AppEmptyState
+        v-else-if="!filteredCategories.length"
+        icon="layers"
+        title="Kategori belum ditemukan"
+        description="Coba ubah kata kunci pencarian atau tambah kategori produk baru."
+      />
+
+      <div v-else>
+        <!-- Mobile Card List (< 768px) -->
+        <div class="admin-mobile-cards">
+          <article v-for="category in filteredCategories" :key="`m-${category.id}`" class="admin-mcard">
+            <div class="admin-mcard-head">
+              <div class="admin-category-name">
+                <span class="admin-category-symbol">{{ (category.name || '').slice(0, 1) }}</span>
+                <div>
                   <strong>{{ category.name }}</strong>
+                  <span class="admin-text-muted">{{ category.slug }}</span>
                 </div>
-              </td>
-              <td><code>{{ category.slug }}</code></td>
-              <td>
-                <AdminBadge :tone="category.produks_count > 0 ? 'green' : 'neutral'">
-                  {{ category.produks_count || 0 }} produk
-                </AdminBadge>
-              </td>
-              <td>{{ new Date(category.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) }}</td>
-              <td>
-                <div class="admin-row-actions">
-                  <button
-                    type="button"
-                    class="admin-icon-button"
-                    title="Ubah Nama"
-                    :aria-label="`Ubah kategori ${category.name}`"
-                    @click="openEditForm(category)"
-                  >
-                    <AdminIcon name="edit" :size="15" />
-                  </button>
-                  <button
-                    type="button"
-                    class="admin-icon-button danger"
-                    title="Hapus Kategori"
-                    :aria-label="`Hapus kategori ${category.name}`"
-                    @click="deleteCategory(category)"
-                  >
-                    <AdminIcon name="trash" :size="15" />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </div>
+              <AdminBadge :tone="category.produks_count > 0 ? 'green' : 'neutral'">
+                {{ category.produks_count || 0 }} produk
+              </AdminBadge>
+            </div>
+            <div class="admin-mcard-actions">
+              <span class="admin-text-muted">
+                Dibuat {{ new Date(category.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) }}
+              </span>
+              <div class="admin-row-actions">
+                <button
+                  type="button"
+                  class="admin-icon-button"
+                  title="Ubah Nama"
+                  :aria-label="`Ubah kategori ${category.name}`"
+                  @click="openEditForm(category)"
+                >
+                  <AdminIcon name="edit" :size="15" />
+                </button>
+                <button
+                  type="button"
+                  class="admin-icon-button danger"
+                  title="Hapus Kategori"
+                  :aria-label="`Hapus kategori ${category.name}`"
+                  @click="deleteCategory(category)"
+                >
+                  <AdminIcon name="trash" :size="15" />
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Desktop Table (>= 768px) -->
+        <div class="admin-table-wrap admin-table-desktop">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Nama Kategori</th>
+                <th>Slug</th>
+                <th>Jumlah Produk</th>
+                <th>Tanggal Dibuat</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="category in filteredCategories" :key="category.id">
+                <td>
+                  <div class="admin-category-name">
+                    <span class="admin-category-symbol">{{ (category.name || '').slice(0, 1) }}</span>
+                    <strong>{{ category.name }}</strong>
+                  </div>
+                </td>
+                <td><code>{{ category.slug }}</code></td>
+                <td>
+                  <AdminBadge :tone="category.produks_count > 0 ? 'green' : 'neutral'">
+                    {{ category.produks_count || 0 }} produk
+                  </AdminBadge>
+                </td>
+                <td>{{ new Date(category.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) }}</td>
+                <td>
+                  <div class="admin-row-actions">
+                    <button
+                      type="button"
+                      class="admin-icon-button"
+                      title="Ubah Nama"
+                      :aria-label="`Ubah kategori ${category.name}`"
+                      @click="openEditForm(category)"
+                    >
+                      <AdminIcon name="edit" :size="15" />
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-icon-button danger"
+                      title="Hapus Kategori"
+                      :aria-label="`Hapus kategori ${category.name}`"
+                      @click="deleteCategory(category)"
+                    >
+                      <AdminIcon name="trash" :size="15" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </article>
   </section>
 </template>
 
 <style scoped>
-.admin-alert-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border-radius: var(--admin-radius-input, 12px);
-  margin-bottom: 20px;
-  font-size: 0.92rem;
-  font-weight: 500;
-}
-.admin-alert-banner.success {
-  background-color: #E6F4EA;
-  color: #137333;
-  border: 1px solid #CEEAD6;
-}
-.admin-alert-banner.danger {
-  background-color: #FDF1F2;
-  color: #C53030;
-  border: 1px solid #F8D7DA;
-}
-.admin-alert-close {
-  margin-left: auto;
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: inherit;
-  line-height: 1;
-}
-.admin-category-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 .admin-form-actions {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: var(--s-2);
   justify-content: flex-end;
-  margin-top: 8px;
+  margin-top: var(--s-2);
 }
-.admin-error-text {
-  color: var(--admin-danger, #C53030);
-  font-size: 0.85rem;
-  margin-top: 4px;
-  display: block;
+
+.admin-alert-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
+
 .is-invalid {
-  border-color: var(--admin-danger, #C53030) !important;
+  border-color: var(--c-danger);
 }
 </style>

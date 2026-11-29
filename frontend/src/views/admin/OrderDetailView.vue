@@ -4,6 +4,10 @@ import { useRoute } from 'vue-router'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminBadge from './AdminBadge.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppErrorState from '@/components/AppErrorState.vue'
+import AppEmptyState from '@/components/AppEmptyState.vue'
 import { adminService } from '@/services/adminService'
 import { formatRupiah } from '@/utils/currency'
 
@@ -309,24 +313,28 @@ watch(orderId, (nextId, prevId) => {
       </template>
     </AdminPageHeader>
 
-    <div v-if="loading" class="admin-panel admin-form-panel" style="text-align: center; padding: 3rem;">
-      Memuat detail pesanan...
+    <div v-if="loading" class="admin-panel">
+      <AppSkeleton variant="list" :count="5" />
     </div>
 
-    <div v-else-if="loadError" class="admin-panel admin-form-panel" style="text-align: center; padding: 2.5rem;">
-      <p style="color: #dc2626; font-weight: 600; margin-bottom: 1rem;">⚠️ {{ loadError }}</p>
-      <RouterLink to="/admin/orders" class="admin-btn admin-btn-primary">
-        Kembali ke Daftar Pesanan
-      </RouterLink>
+    <div v-else-if="loadError" class="admin-panel">
+      <AppErrorState
+        :title="'Gagal memuat detail pesanan'"
+        :description="loadError"
+        retry-label="Kembali ke Daftar Pesanan"
+        @retry="$router.push('/admin/orders')"
+      />
     </div>
 
     <template v-else-if="order">
-      <div v-if="actionMessage" class="admin-inline-success" style="margin-bottom: 1rem; display: block;">
-        ✓ {{ actionMessage }}
+      <div v-if="actionMessage" class="admin-inline-success" role="status">
+        <AppIcon name="check" :size="18" />
+        <span>{{ actionMessage }}</span>
       </div>
 
-      <div v-if="errorMessage" class="admin-inline-error" style="margin-bottom: 1rem; color: #dc2626; background: #fef2f2; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.875rem;">
-        ⚠️ {{ errorMessage }}
+      <div v-if="errorMessage" class="admin-inline-error" role="alert">
+        <AppIcon name="alert-triangle" :size="18" />
+        <span>{{ errorMessage }}</span>
       </div>
 
       <div class="admin-order-detail-grid">
@@ -358,7 +366,7 @@ watch(orderId, (nextId, prevId) => {
               <div class="admin-order-item-name">
                 <strong>{{ item.product_name || item.produk?.name || 'Produk RiasKu' }}</strong>
                 <small>{{ item.variant_name || item.varian?.name || 'Standar' }}</small>
-                <span v-if="item.is_preorder" class="order-po-badge" style="margin-top: 4px;">
+                <span v-if="item.is_preorder" class="order-po-badge order-po-badge-item">
                   Pre-Order{{ item.preorder_estimate_days ? ` · Est. ${item.preorder_estimate_days} hari` : '' }}
                 </span>
               </div>
@@ -389,7 +397,10 @@ watch(orderId, (nextId, prevId) => {
                 <h2>Penerima dan Pengiriman</h2>
                 <p>Informasi kontak, alamat tujuan, dan nomor resi.</p>
               </div>
-              <AdminBadge v-if="isCod" tone="gold">📍 COD Khusus Surabaya</AdminBadge>
+              <AdminBadge v-if="isCod" tone="gold">
+                <AppIcon name="map-pin" :size="13" />
+                COD Khusus Surabaya
+              </AdminBadge>
             </div>
 
             <div class="admin-info-grid">
@@ -432,9 +443,12 @@ watch(orderId, (nextId, prevId) => {
               </div>
             </div>
 
-            <div v-if="!order.status_logs?.length" class="admin-empty" style="padding: 1rem;">
-              Belum ada catatan log tambahan untuk pesanan ini.
-            </div>
+            <AppEmptyState
+              v-if="!order.status_logs?.length"
+              icon="clock"
+              title="Belum ada log status"
+              description="Belum ada catatan log tambahan untuk pesanan ini."
+            />
 
             <div v-else class="status-logs-list">
               <div v-for="log in order.status_logs" :key="log.id" class="status-log-row">
@@ -443,10 +457,10 @@ watch(orderId, (nextId, prevId) => {
                   <small>{{ formatDateTime(log.created_at) }}</small>
                 </div>
                 <div class="log-body-col">
-                  <p style="margin: 0; font-weight: 600; font-size: 0.88rem; color: #3b1e2e;">
+                  <p class="log-note-title">
                     {{ log.note || `Perubahan status ke ${formatStatusText(log.to_status)}` }}
                   </p>
-                  <small style="color: #6b7280;">
+                  <small class="log-note-meta">
                     Oleh: {{ log.actor_name || log.actor_type }}
                     <template v-if="log.tracking_number"> · Resi: <strong>{{ log.tracking_number }}</strong></template>
                   </small>
@@ -467,28 +481,29 @@ watch(orderId, (nextId, prevId) => {
             </div>
 
             <div v-if="currentOrderStatus === 'dibatalkan'" class="cancelled-side-banner">
-              ✕ Pesanan ini telah dibatalkan. Stok produk non Pre-Order yang sebelumnya dipotong telah dipulihkan otomatis.
+              <AppIcon name="x" :size="16" />
+              <span>Pesanan ini telah dibatalkan. Stok produk non Pre-Order yang sebelumnya dipotong telah dipulihkan otomatis.</span>
             </div>
 
             <div v-else class="admin-order-timeline">
               <div :class="{ done: currentStepIndex >= 1 }">
-                <i>{{ currentStepIndex > 1 ? '✓' : '1' }}</i>
-                <span>Menunggu<br />Pembayaran</span>
+                <i><AppIcon v-if="currentStepIndex > 1" name="check" :size="14" /><template v-else>1</template></i>
+                <span>Menunggu Pembayaran</span>
               </div>
               <div :class="{ done: isPaid || currentStepIndex >= 2 }">
-                <i>{{ isPaid ? '✓' : '2' }}</i>
+                <i><AppIcon v-if="isPaid" name="check" :size="14" /><template v-else>2</template></i>
                 <span>Dibayar</span>
               </div>
               <div :class="{ done: currentStepIndex > 3, current: currentStepIndex === 3 }">
-                <i>{{ currentStepIndex > 3 ? '✓' : '3' }}</i>
+                <i><AppIcon v-if="currentStepIndex > 3" name="check" :size="14" /><template v-else>3</template></i>
                 <span>Diproses</span>
               </div>
               <div :class="{ done: currentStepIndex > 4, current: currentStepIndex === 4 }">
-                <i>{{ currentStepIndex > 4 ? '✓' : '4' }}</i>
+                <i><AppIcon v-if="currentStepIndex > 4" name="check" :size="14" /><template v-else>4</template></i>
                 <span>Dikirim</span>
               </div>
               <div :class="{ done: currentStepIndex >= 5, current: currentStepIndex === 5 }">
-                <i>{{ currentStepIndex >= 5 ? '✓' : '5' }}</i>
+                <i><AppIcon v-if="currentStepIndex >= 5" name="check" :size="14" /><template v-else>5</template></i>
                 <span>Selesai</span>
               </div>
             </div>
@@ -510,9 +525,7 @@ watch(orderId, (nextId, prevId) => {
 
               <template v-if="selectedStatus === 'dikirim'">
                 <label class="admin-field">
-                  Nomor Resi Pengiriman
-                  <em v-if="!isCod"> *</em>
-                  <small v-else style="font-weight: 400; color: #6b7280;"> (Opsional untuk COD)</small>
+                  <span>Nomor Resi Pengiriman <em v-if="!isCod">*</em> <small v-else class="field-opt-note">(Opsional untuk COD)</small></span>
                   <input
                     v-model="trackingNumber"
                     placeholder="Contoh: JNE-0192837465"
@@ -530,9 +543,7 @@ watch(orderId, (nextId, prevId) => {
               </template>
 
               <label class="admin-field">
-                Catatan {{ requiresManualPaymentNote ? 'Verifikasi Pembayaran Manual' : 'Perubahan Status' }}
-                <em v-if="requiresManualPaymentNote"> *</em>
-                <small v-else style="font-weight: 400; color: #6b7280;"> (Opsional)</small>
+                <span>Catatan {{ requiresManualPaymentNote ? 'Verifikasi Pembayaran Manual' : 'Perubahan Status' }} <em v-if="requiresManualPaymentNote">*</em> <small v-else class="field-opt-note">(Opsional)</small></span>
                 <textarea
                   v-model="statusNote"
                   rows="2"
@@ -551,8 +562,9 @@ watch(orderId, (nextId, prevId) => {
               </button>
             </template>
 
-            <div v-else class="admin-inline-success" style="display: block; text-align: center; margin-top: 0.75rem;">
-              Status pesanan sudah final ({{ formatStatusText(currentOrderStatus) }}).
+            <div v-else class="admin-inline-success status-final-box">
+              <AppIcon name="check" :size="16" />
+              <span>Status pesanan sudah final ({{ formatStatusText(currentOrderStatus) }}).</span>
             </div>
           </article>
 
@@ -581,25 +593,23 @@ watch(orderId, (nextId, prevId) => {
             </div>
 
             <!-- PPL-20: Tombol Konfirmasi Uang Tunai Diterima untuk COD Surabaya -->
-            <div v-if="isCod && currentOrderStatus !== 'dibatalkan'" style="margin-top: 1rem;">
+            <div v-if="isCod && currentOrderStatus !== 'dibatalkan'" class="cod-action-wrap">
               <button
                 v-if="!isPaid && ['dikirim', 'selesai'].includes(currentOrderStatus)"
-                class="admin-btn admin-btn-primary admin-submit"
+                class="admin-btn admin-submit btn-cod-confirm"
                 type="button"
                 :disabled="isConfirmingCod"
-                style="background: #16a34a; border-color: #16a34a;"
                 @click="handleConfirmCodPayment"
               >
-                {{ isConfirmingCod ? 'Memproses Konfirmasi...' : '💵 Uang Tunai Diterima' }}
+                <AppIcon name="wallet" :size="18" />
+                <span>{{ isConfirmingCod ? 'Memproses Konfirmasi...' : 'Uang Tunai Diterima' }}</span>
               </button>
-              <p
-                v-else-if="!isPaid"
-                style="margin: 0; font-size: 0.8rem; color: #6b7280; background: #f9fafb; padding: 0.65rem 0.75rem; border-radius: 8px; border: 1px dashed #d1d5db;"
-              >
+              <p v-else-if="!isPaid" class="cod-instruction-note">
                 Ubah status pesanan ke <strong>Dikirim</strong> terlebih dahulu saat kurir berangkat, lalu konfirmasi penerimaan uang tunai COD.
               </p>
-              <div v-else class="admin-inline-success" style="display: block; text-align: center; font-weight: 600;">
-                ✓ Pembayaran COD Telah Selesai
+              <div v-else class="admin-inline-success cod-done-box">
+                <AppIcon name="check" :size="16" />
+                <span>Pembayaran COD Telah Selesai</span>
               </div>
             </div>
           </article>
@@ -612,50 +622,113 @@ watch(orderId, (nextId, prevId) => {
 <style scoped>
 .order-po-badge {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
-  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  font-size: var(--fs-12);
   font-weight: 700;
 }
-.cancelled-side-banner {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  margin-bottom: 1rem;
+
+.order-po-badge-item {
+  margin-top: 4px;
 }
+
+.cancelled-side-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  border: 1px solid color-mix(in srgb, var(--c-danger) 28%, transparent);
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  margin-bottom: var(--s-4);
+}
+
 .status-logs-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--s-3);
 }
+
 .status-log-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem;
-  padding: 0.75rem;
-  border-radius: 8px;
-  background: #faf7f8;
-  border: 1px solid #f1e4e8;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
 }
+
 .log-badge-col {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 145px;
+  min-width: 140px;
 }
+
 .log-badge-col small {
-  font-size: 0.75rem;
-  color: #8a6f76;
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
 }
+
 .log-body-col {
-  flex: 1;
+  flex: 1 1 200px;
+}
+
+.log-note-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--fs-14);
+  color: var(--c-text);
+}
+
+.log-note-meta {
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
+}
+
+.field-opt-note {
+  font-weight: 400;
+  color: var(--c-text-2);
+}
+
+.status-final-box,
+.cod-done-box {
+  margin-top: var(--s-3);
+  justify-content: center;
+  font-weight: 600;
+}
+
+.cod-action-wrap {
+  margin-top: var(--s-4);
+}
+
+.btn-cod-confirm {
+  width: 100%;
+  background: var(--c-success);
+  border-color: var(--c-success);
+  color: var(--c-on-primary);
+}
+
+.btn-cod-confirm:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.cod-instruction-note {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
+  background: var(--c-bg);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px dashed var(--c-border);
+  line-height: 1.5;
 }
 </style>

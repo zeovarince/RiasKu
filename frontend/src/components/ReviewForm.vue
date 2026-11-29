@@ -5,12 +5,12 @@ import RatingStars from '@/components/RatingStars.vue'
 const props = defineProps({
   submitting: {
     type: Boolean,
-    default: false
+    default: false,
   },
   requireLogin: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 const emit = defineEmits(['submit', 'require-login'])
@@ -41,7 +41,7 @@ function handleSubmit() {
   emit('submit', {
     user_name: userName.value.trim() || 'Pembeli RiasKu',
     rating: rating.value,
-    comment: comment.value.trim()
+    comment: comment.value.trim(),
   })
 
   userName.value = ''
@@ -71,8 +71,8 @@ function handleSubmit() {
     <div class="form-group">
       <label>Rating Produk</label>
       <div class="rating-picker">
-        <RatingStars v-model="rating" interactive size="1.6rem" />
-        <span class="rating-label">{{ rating }} / 5</span>
+        <RatingStars v-model="rating" interactive size="1.5rem" />
+        <span class="rating-label tabular-nums">{{ rating }} / 5</span>
       </div>
     </div>
 
@@ -83,56 +83,59 @@ function handleSubmit() {
         v-model="comment"
         rows="3"
         class="form-control"
-        placeholder="Bagikan pengalamanmu menggunakan produk ini..."
+        placeholder="Bagikan pengalamanmu menggunakan produk ini…"
         :disabled="submitting || requireLogin"
         required
       ></textarea>
     </div>
 
-    <p v-if="errorMessage" class="form-error">{{ errorMessage }}</p>
+    <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
 
     <button type="submit" class="button button-primary" :disabled="submitting || requireLogin">
-      {{ submitting ? 'Mengirim...' : 'Kirim Ulasan' }}
+      {{ submitting ? 'Mengirim…' : 'Kirim Ulasan' }}
     </button>
   </form>
 </template>
 
 <style scoped>
 .review-form {
-  background: #fff;
-  border: 1px solid #ece7e9;
-  border-radius: 12px;
-  padding: 1.25rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--s-4);
 }
 
 .review-form-title {
   margin: 0;
-  font-size: 1.1rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-18);
+  color: var(--c-text);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 6px;
 }
 
 .form-group label {
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--c-text);
 }
 
 .rating-picker {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--s-3);
 }
 
 .rating-label {
-  font-size: 0.9rem;
-  color: #6b7280;
-  font-weight: 600;
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
+  font-weight: 700;
 }
 </style>

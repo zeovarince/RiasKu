@@ -1,22 +1,107 @@
 <script setup>
-defineProps({ categories: { type: Array, default: () => [] } })
+import AppIcon from '@/components/AppIcon.vue'
+
+defineProps({
+  categories: { type: Array, default: () => [] },
+})
+
+function mapIconName(icon) {
+  switch (icon) {
+    case 'lip':
+    case 'eye':
+    case 'heart':
+    case 'brush':
+    case 'crown':
+    case 'ring':
+      return icon
+    default:
+      return 'sparkles'
+  }
+}
 </script>
 
 <template>
   <section class="category-section" aria-label="Kategori produk">
-    <div class="category-list">
-      <RouterLink v-for="category in categories" :key="category.slug" :to="{ name: 'products', query: { category: category.slug } }" class="category-item">
-        <span class="category-icon" aria-hidden="true">
-          <svg v-if="category.icon === 'lip'" viewBox="0 0 32 32"><path d="M8 19c2.7-2 5.3-2 8 0s5.3 2 8 0M9 19c.4 5.1 4.1 7 7 7s6.6-1.9 7-7"/><path d="M12 13c1.8-2.4 6.2-2.4 8 0"/></svg>
-          <svg v-else-if="category.icon === 'eye'" viewBox="0 0 32 32"><path d="M4 16s4.2-7 12-7 12 7 12 7-4.2 7-12 7S4 16 4 16Z"/><circle cx="16" cy="16" r="3"/></svg>
-          <svg v-else-if="category.icon === 'heart'" viewBox="0 0 32 32"><path d="M16 26 5.8 16.4C-.2 9.2 8.8 3.8 16 11c7.2-7.2 16.2-1.8 10.2 5.4L16 26Z"/></svg>
-          <svg v-else-if="category.icon === 'brush'" viewBox="0 0 32 32"><path d="m8 22 13-13 4 4-13 13-5 1 1-5Z"/><path d="m18 12 4 4"/></svg>
-          <svg v-else-if="category.icon === 'crown'" viewBox="0 0 32 32"><path d="m5 11 6 5 5-9 5 9 6-5-2 14H7L5 11Z"/><path d="M8 28h16"/></svg>
-          <svg v-else-if="category.icon === 'ring'" viewBox="0 0 32 32"><circle cx="16" cy="18" r="8"/><path d="m12 8 4-4 4 4-4 3-4-3Z"/></svg>
-          <svg v-else viewBox="0 0 32 32"><circle cx="16" cy="16" r="5"/></svg>
-        </span>
-        <span>{{ category.name }}</span>
-      </RouterLink>
+    <div class="page-container">
+      <div class="category-scroll">
+        <RouterLink
+          v-for="category in categories"
+          :key="category.slug"
+          :to="{ name: 'products', query: { category: category.slug } }"
+          class="category-chip"
+        >
+          <span class="category-chip-icon" aria-hidden="true">
+            <AppIcon :name="mapIconName(category.icon)" :size="18" />
+          </span>
+          <span>{{ category.name }}</span>
+        </RouterLink>
+      </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.category-section {
+  padding: var(--s-4) 0;
+  border-top: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+
+.category-scroll {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.category-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .category-scroll {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s-3);
+  }
+}
+
+.category-chip {
+  min-height: var(--tap);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 6px var(--s-4) 6px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.category-chip:hover {
+  background: var(--c-primary-soft);
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
+
+.category-chip-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-primary);
+  display: grid;
+  place-items: center;
+}
+</style>

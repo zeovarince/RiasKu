@@ -10,9 +10,6 @@ const props = defineProps({
 
 const route = useRoute()
 
-// Alur redirect OAuth 2.0 (server-side). Ini tidak bergantung pada iframe
-// accounts.google.com, sehingga tetap berfungsi saat browser memblokir
-// storage/cookie pihak ketiga (Edge Tracking Prevention, mode privat, dll).
 const googleAuthUrl = computed(() => {
   const base = import.meta.env.VITE_GOOGLE_AUTH_URL || 'http://127.0.0.1:8000/auth/google/redirect'
 
@@ -58,32 +55,26 @@ const label = computed(() => (props.mode === 'signup' ? 'Daftar dengan Google' :
 <style scoped>
 .google-signin-button {
   width: 100%;
-  max-width: 360px;
-  min-height: 44px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 10px 18px;
-  border: 1px solid #dadce0;
-  border-radius: 999px;
-  background: #fff;
-  color: #3c4043;
-  font-size: 13px;
+  gap: var(--s-2);
+  padding: 10px var(--s-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: var(--fs-14);
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 
 .google-signin-button:hover {
-  background: #f8f9fa;
-  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.24);
-  transform: translateY(-1px);
-}
-
-.google-signin-button:focus-visible {
-  outline: 2px solid #4285f4;
-  outline-offset: 2px;
+  background: var(--c-surface-2);
+  border-color: var(--c-primary);
+  text-decoration: none;
 }
 
 .google-signin-button.is-disabled {

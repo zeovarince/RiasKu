@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import { adminService } from '@/services/adminService'
 import { useStoreSettingsStore } from '@/stores/storeSettings'
 import { getWhatsAppMessage, normalizeWhatsAppNumber } from '@/utils/whatsapp'
@@ -102,7 +103,9 @@ onMounted(loadSettings)
 
     <p v-if="successMessage" class="admin-inline-success" role="status">{{ successMessage }}</p>
     <p v-if="errorMessage" class="admin-inline-error" role="alert">{{ errorMessage }}</p>
-    <p v-if="loading" class="admin-panel admin-panel-hint" role="status">Memuat pengaturan toko...</p>
+    <div v-if="loading" class="admin-panel" role="status">
+      <AppSkeleton variant="list" :count="5" />
+    </div>
 
     <form v-else id="store-settings-form" class="admin-settings-grid" @submit.prevent="saveSettings">
       <div class="admin-settings-main">
@@ -178,3 +181,45 @@ onMounted(loadSettings)
     </form>
   </section>
 </template>
+
+<style scoped>
+.admin-form-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.admin-form-panel .admin-panel-heading {
+  margin-bottom: 0;
+}
+
+.admin-field small {
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
+  font-weight: 400;
+}
+
+.admin-store-logo-preview {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-store-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-switch-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-switch-row small {
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
+}
+</style>

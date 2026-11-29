@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
 import { simulatePaymentSuccess, syncPaymentStatus } from '@/services/paymentService'
 import { formatRupiah } from '@/utils/currency'
 
@@ -22,7 +23,7 @@ const remoteQrFailed = ref(false)
 const isPaid = ref(
   props.payment?.transaction_status === 'settlement' ||
   props.order?.payment_status === 'dibayar' ||
-  props.order?.payment_status === 'lunas'
+  props.order?.payment_status === 'lunas',
 )
 const simulationMessage = ref('')
 const syncMessage = ref('')
@@ -82,34 +83,34 @@ const midtransSimulatorInfo = computed(() => {
   if (type === 'qris') {
     return {
       url: 'https://simulator.sandbox.midtrans.com/qris/index',
-      label: 'Buka Midtrans QRIS Simulator ↗',
+      label: 'Buka Midtrans QRIS Simulator',
       hint: 'Salin URL QR Code di bawah, lalu tempel pada halaman Midtrans QRIS Simulator.',
     }
   }
   if (type === 'bank_transfer' && ['bca', 'bni', 'bri'].includes(bank)) {
     return {
       url: `https://simulator.sandbox.midtrans.com/${bank}/va/index`,
-      label: `Buka Midtrans ${bank.toUpperCase()} VA Simulator ↗`,
+      label: `Buka Midtrans ${bank.toUpperCase()} VA Simulator`,
       hint: `Salin nomor Virtual Account ${bank.toUpperCase()} di atas, lalu tempel di simulator Midtrans.`,
     }
   }
   if (type === 'echannel') {
     return {
       url: 'https://simulator.sandbox.midtrans.com/mandiri/bill/index',
-      label: 'Buka Midtrans Mandiri Bill Simulator ↗',
+      label: 'Buka Midtrans Mandiri Bill Simulator',
       hint: 'Masukkan Kode Perusahaan & Bill Key di atas pada simulator Mandiri Bill Midtrans.',
     }
   }
   if (type === 'gopay') {
     return {
       url: 'https://simulator.sandbox.midtrans.com/gopay/ui/index',
-      label: 'Buka Midtrans GoPay Simulator ↗',
+      label: 'Buka Midtrans GoPay Simulator',
       hint: 'Salin URL QR Code GoPay di bawah atau klik tombol pembayaran GoPay.',
     }
   }
   return {
     url: 'https://simulator.sandbox.midtrans.com/',
-    label: 'Buka Midtrans Payment Simulator ↗',
+    label: 'Buka Midtrans Payment Simulator',
     hint: 'Gunakan simulator resmi Midtrans untuk menguji pelunasan transaksi sandbox.',
   }
 })
@@ -128,7 +129,7 @@ async function renderLocalQr(qrString) {
         width: 240,
         margin: 2,
         errorCorrectionLevel: 'M',
-        color: { dark: '#1f1620', light: '#ffffff' },
+        color: { dark: '#3f2630', light: '#ffffff' },
       })
     }
   } catch {
@@ -141,7 +142,7 @@ watch(
   (qrString) => {
     renderLocalQr(qrString)
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 watch(
@@ -156,7 +157,7 @@ watch(
     syncMessage.value = ''
     remoteQrFailed.value = false
     pollDelayMs = 8000
-  }
+  },
 )
 
 function legacyCopy(text) {
@@ -240,9 +241,6 @@ function handlePointerUp(event) {
   pressedOutsideDialog = false
 }
 
-/**
- * PPL-19: Live Sync status ke backend & Midtrans.
- */
 async function handleCheckStatus(manual = false) {
   if (isPaid.value || isCod.value) return
   if (!manual && (document.hidden || isPollInFlight)) return
@@ -261,11 +259,11 @@ async function handleCheckStatus(manual = false) {
     if (['dibayar', 'lunas', 'settlement', 'capture'].includes(orderPayStatus) || ['settlement', 'capture'].includes(trxStatus)) {
       isPaid.value = true
       stopPolling()
-      syncMessage.value = '✓ Pembayaran berhasil terverifikasi lunas secara real-time!'
+      syncMessage.value = 'Pembayaran berhasil terverifikasi lunas secara real-time.'
       emit('payment-success', result)
     } else if (['expire', 'cancel', 'deny', 'kadaluarsa', 'dibatalkan'].includes(trxStatus) || ['kadaluarsa', 'dibatalkan'].includes(orderPayStatus)) {
       stopPolling()
-      syncMessage.value = `⚠️ Transaksi ${trxStatus || orderPayStatus}. Stok pesanan telah dikembalikan.`
+      syncMessage.value = `Transaksi ${trxStatus || orderPayStatus}. Stok pesanan telah dikembalikan.`
     } else if (manual) {
       syncMessage.value = result?.message || `Status terkini: ${trxStatus || orderPayStatus || 'Menunggu Pembayaran'}`
     }
@@ -280,10 +278,6 @@ async function handleCheckStatus(manual = false) {
   }
 }
 
-/**
- * Auto-polling adaptif (mulai 8 detik, backoff hingga 20 detik bila Midtrans lambat)
- * agar tidak membebani server lokal saat modal terbuka.
- */
 function scheduleNextPoll() {
   if (!isPollingActive || isPaid.value || isCod.value || isLocalSimulation.value) return
   pollTimer = setTimeout(async () => {
@@ -363,49 +357,64 @@ onUnmounted(() => {
     <div class="payment-modal">
       <header class="modal-header">
         <div>
-          <span class="eyebrow-badge">{{ isCod ? 'KONFIRMASI COD SURABAYA' : 'INSTRUKSI PEMBAYARAN MIDTRANS' }}</span>
-          <h1 id="payment-modal-title" class="modal-title">Pesanan {{ order.order_code }}</h1>
+          <span class="modal-kicker">{{ isCod ? 'Konfirmasi COD Surabaya' : 'Instruksi Pembayaran Midtrans' }}</span>
+          <h1 id="payment-modal-title" class="modal-title tabular-nums">Pesanan {{ order.order_code }}</h1>
         </div>
-        <button class="modal-close-btn" type="button" aria-label="Tutup modal pembayaran" @click="closeModal">×</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup modal pembayaran" @click="closeModal">
+          <AppIcon name="x" :size="20" />
+        </button>
       </header>
 
       <div class="modal-body">
-        <!-- Status Banner Berhasil -->
+        <!-- Berhasil -->
         <div v-if="isPaid" class="payment-success-card">
-          <div class="success-icon" aria-hidden="true">✓</div>
+          <div class="success-icon" aria-hidden="true">
+            <AppIcon name="check" :size="28" />
+          </div>
           <h2>Pembayaran Berhasil!</h2>
-          <p>Terima kasih, pembayaran pesanan Anda telah diverifikasi lunas secara real-time dan sedang segera dipersiapkan oleh tim RiasKu.</p>
-          <button class="button button-primary" type="button" autofocus @click="goToTracking">Lihat Status Pesanan →</button>
+          <p>Pembayaran pesanan Anda telah terverifikasi lunas dan sedang dipersiapkan tim RiasKu.</p>
+          <button class="button button-primary" type="button" autofocus @click="goToTracking">
+            <span>Lihat Status Pesanan</span>
+            <AppIcon name="arrow-right" :size="17" />
+          </button>
         </div>
 
         <div v-else class="payment-instructions-wrap">
-          <!-- Total Tagihan -->
           <div class="payment-amount-box">
             <span>Total Tagihan Pembayaran</span>
-            <strong>{{ formatRupiah(order.total_amount ?? order.total ?? 0) }}</strong>
-            <small v-if="!isCod">Batas waktu bayar: 24 Jam dari pemesanan · Keranjang aman hingga lunas</small>
-            <small v-else>Bayar tunai kepada kurir saat barang tiba di Kota Surabaya</small>
+            <strong class="tabular-nums">{{ formatRupiah(order.total_amount ?? order.total ?? 0) }}</strong>
+            <small v-if="!isCod">Batas waktu bayar: 24 jam dari pemesanan</small>
+            <small v-else>Bayar tunai kepada kurir saat paket tiba di Surabaya</small>
           </div>
 
-          <!-- PPL-20: Tampilan Khusus COD Surabaya -->
+          <!-- COD Surabaya -->
           <div v-if="isCod" class="cod-instruction-card">
-            <div class="cod-badge-row">
-              <span class="badge-cod-highlight">📍 COD KHUSUS KOTA SURABAYA</span>
-            </div>
+            <span class="stock-pill pill-preorder">
+              <AppIcon name="map-pin" :size="14" />
+              <span>COD Khusus Kota Surabaya</span>
+            </span>
             <p><strong>Penerima:</strong> {{ order.customer_name || order.recipient_name }} ({{ order.customer_phone || order.recipient_phone }})</p>
-            <p><strong>Alamat Pengiriman:</strong> {{ order.shipping_address }}, {{ order.shipping_city || order.destination_city }}</p>
-            <p v-if="order.shipping_courier || order.courier"><strong>Pengiriman:</strong> {{ order.shipping_courier || `${order.courier} ${order.courier_service || ''}`.trim() }}</p>
-            <div class="notice-info">
-              ✓ Siapkan uang pas <strong>{{ formatRupiah(order.total_amount ?? order.total ?? 0) }}</strong> saat kurir toko RiasKu tiba.<br/>
-              ✓ Buka dan periksa paket Anda bersama kurir sebelum melakukan serah terima tunai.
-            </div>
+            <p><strong>Alamat:</strong> {{ order.shipping_address }}, {{ order.shipping_city || order.destination_city }}</p>
+            <p v-if="order.shipping_courier || order.courier">
+              <strong>Pengiriman:</strong> {{ order.shipping_courier || `${order.courier} ${order.courier_service || ''}`.trim() }}
+            </p>
+            <ul class="cod-checklist">
+              <li>
+                <AppIcon name="check" :size="15" />
+                <span>Siapkan uang pas <strong class="tabular-nums">{{ formatRupiah(order.total_amount ?? order.total ?? 0) }}</strong> saat kurir tiba.</span>
+              </li>
+              <li>
+                <AppIcon name="check" :size="15" />
+                <span>Periksa paket Anda bersama kurir sebelum serah terima tunai.</span>
+              </li>
+            </ul>
           </div>
 
-          <!-- PPL-19: Tampilan QRIS & E-Wallet QR (GoPay / ShopeePay) Midtrans -->
+          <!-- QRIS / E-Wallet QR -->
           <div v-else-if="isQris || (isEwallet && (qrImageSrc || payment.qr_string || payment.qr_url))" class="qris-card">
             <div class="qris-header">
               <span class="qris-logo">{{ isQris ? 'QRIS' : ewalletDisplayLabel }}</span>
-              <span class="qris-badge-midtrans">Midtrans Core API</span>
+              <span class="stock-pill pill-info">Midtrans Core API</span>
             </div>
             <div class="qris-visual">
               <img
@@ -418,32 +427,33 @@ onUnmounted(() => {
                 @error="remoteQrFailed = true"
               />
               <div v-else class="qr-placeholder">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="96" height="96" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                <span>{{ isQris ? 'Menyiapkan QRIS Dinamis...' : `Menyiapkan QR ${ewalletDisplayLabel}...` }}</span>
+                <AppIcon name="barcode" :size="48" />
+                <span>{{ isQris ? 'Menyiapkan QRIS Dinamis…' : `Menyiapkan QR ${ewalletDisplayLabel}…` }}</span>
               </div>
             </div>
             <p class="qris-note">
               {{ isQris
-                ? "Mendukung GoPay, OVO, DANA, ShopeePay, BCA Mobile, Livin' Mandiri, dan semua e-wallet / mobile banking berlogo QRIS."
+                ? "Mendukung GoPay, OVO, DANA, ShopeePay, BCA Mobile, Livin' Mandiri, dan semua aplikasi berlogo QRIS."
                 : 'Scan QR Code ini menggunakan aplikasi e-wallet Anda atau klik tombol pembayaran langsung di bawah.'
               }}
             </p>
           </div>
 
-          <!-- PPL-19: Tampilan Virtual Account Midtrans -->
+          <!-- Virtual Account -->
           <div v-else-if="isVa" class="va-card">
-            <div class="va-badge">{{ bankName }}</div>
+            <span class="stock-pill pill-info va-badge">{{ bankName }}</span>
             <div class="va-number-box">
               <span class="va-label">{{ payment.biller_code ? 'Nomor Pelanggan / Bill Key' : 'Nomor Virtual Account' }}</span>
               <div class="va-copy-row">
-                <span id="va-code-value" class="va-code">{{ payment.va_number || payment.bill_key }}</span>
+                <span id="va-code-value" class="va-code tabular-nums">{{ payment.va_number || payment.bill_key }}</span>
                 <span class="copy-control">
                   <button
-                    class="button button-soft button-copy"
+                    class="button button-soft button-sm"
                     type="button"
                     @click="copyToClipboard(payment.va_number || payment.bill_key, payment.biller_code ? 'Bill Key' : 'Nomor VA')"
                   >
-                    Salin
+                    <AppIcon name="copy" :size="15" />
+                    <span>Salin</span>
                   </button>
                   <span
                     class="copy-live-status"
@@ -453,81 +463,85 @@ onUnmounted(() => {
                 </span>
               </div>
               <div v-if="payment.biller_code" class="biller-info">
-                <span>Kode Perusahaan Mandiri: <strong>{{ payment.biller_code }}</strong> (RiasKu)</span>
+                <span>Kode Perusahaan Mandiri: <strong class="tabular-nums">{{ payment.biller_code }}</strong> (RiasKu)</span>
               </div>
             </div>
           </div>
 
-          <!-- PPL-19: Tampilan E-Wallet Deeplink (GoPay / ShopeePay) -->
           <div v-if="payment.deeplink_url" class="ewallet-action-box">
-            <a :href="payment.deeplink_url" target="_blank" rel="noopener noreferrer" class="button button-primary button-deeplink">
-              Buka Pembayaran E-Wallet ↗
+            <a :href="payment.deeplink_url" target="_blank" rel="noopener noreferrer" class="button button-primary button-full">
+              <span>Buka Pembayaran E-Wallet</span>
+              <AppIcon name="external" :size="16" />
             </a>
           </div>
 
-          <!-- Simulator Pembayaran Instan (Tampil di Sandbox/Lokal jika diizinkan, selalu disembunyikan di Production) -->
+          <!-- Simulator -->
           <div v-if="!isCod && canSimulate" class="simulator-box">
             <span class="simulator-title">
-              {{ isSandboxMode ? '⚡ SIMULATOR MIDTRANS SANDBOX (1-KLIK SUKSES)' : '⚡ FITUR SIMULATOR INSTAN (MODE LOKAL)' }}
+              <AppIcon name="bolt" :size="16" />
+              <span>{{ isSandboxMode ? 'Simulator Midtrans Sandbox' : 'Simulator Pembayaran Lokal' }}</span>
             </span>
             <p>
               {{ isSandboxMode
-                ? 'Klik tombol di bawah untuk langsung menyimulasikan pembayaran berhasil di mode Sandbox tanpa menunggu webhook:'
-                : 'Klik tombol di bawah untuk melunasi langsung secara lokal tanpa membuka simulator Midtrans:'
+                ? 'Klik tombol di bawah untuk langsung menyimulasikan pembayaran berhasil di mode Sandbox:'
+                : 'Klik tombol di bawah untuk melunasi langsung secara lokal:'
               }}
             </p>
             <button
-              class="button button-primary button-simulate"
+              class="button button-primary button-full"
               type="button"
               :disabled="isSimulating"
               @click="handleSimulatePay"
             >
-              {{ isSimulating ? 'Memproses Simulasi...' : '✓ Simulasikan Pembayaran Sukses Sekarang' }}
+              <AppIcon name="check" :size="17" />
+              <span>{{ isSimulating ? 'Memproses Simulasi…' : 'Simulasikan Pembayaran Sukses' }}</span>
             </button>
             <p v-if="simulationMessage" class="notice-message" role="status">{{ simulationMessage }}</p>
           </div>
 
-          <!-- Petunjuk Langkah Pembayaran -->
           <div v-if="payment.instructions?.length" class="instructions-accordion">
-            <h2>Panduan Cara Pembayaran:</h2>
+            <h2>Panduan Cara Pembayaran</h2>
             <ol>
               <li v-for="(step, idx) in payment.instructions" :key="idx">{{ step }}</li>
             </ol>
           </div>
 
-          <!-- Polling & Live Status Check (Khusus mode Midtrans Sandbox / Production) -->
           <div v-if="!isCod && !isLocalSimulation" class="realtime-status-box">
             <div class="status-poll-indicator">
               <span class="poll-dot" aria-hidden="true"></span>
-              <small>Auto-sync aktif: memantau pelunasan dari Midtrans secara berkala...</small>
+              <small>Auto-sync aktif: memantau pelunasan dari Midtrans secara berkala…</small>
             </div>
             <button
-              class="button button-outline button-check-status"
+              class="button button-outline button-full"
               type="button"
               :disabled="isCheckingStatus"
               @click="handleCheckStatus(true)"
             >
-              {{ isCheckingStatus ? 'Memeriksa ke Midtrans...' : '🔄 Cek Status Pembayaran Sekarang' }}
+              <AppIcon name="refresh" :size="16" />
+              <span>{{ isCheckingStatus ? 'Memeriksa ke Midtrans…' : 'Cek Status Pembayaran Sekarang' }}</span>
             </button>
             <p v-if="syncMessage" class="notice-message sync-notice" role="status">{{ syncMessage }}</p>
           </div>
 
-          <!-- Link Bantuan Midtrans Simulator Resmi (Hanya tampil pada mode Sandbox, tidak di Production) -->
           <div v-if="!isCod && isSandboxMode" class="sandbox-helper-box">
-            <span class="helper-label">🛠️ MIDTRANS OFFICIAL SANDBOX SIMULATOR</span>
+            <span class="helper-label">
+              <AppIcon name="wrench" :size="15" />
+              <span>Midtrans Sandbox Simulator</span>
+            </span>
             <p>{{ midtransSimulatorInfo.hint }}</p>
             <div class="sandbox-actions-row">
               <a
                 :href="midtransSimulatorInfo.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="simulator-external-link"
+                class="button button-outline button-sm"
               >
-                {{ midtransSimulatorInfo.label }}
+                <span>{{ midtransSimulatorInfo.label }}</span>
+                <AppIcon name="external" :size="15" />
               </a>
               <span v-if="payment.qr_url" class="copy-control">
                 <button
-                  class="button button-soft button-copy"
+                  class="button button-soft button-sm"
                   type="button"
                   @click="copyToClipboard(payment.qr_url, 'URL QR Code')"
                 >
@@ -555,156 +569,189 @@ onUnmounted(() => {
 
 <style scoped>
 .payment-dialog {
-  border: none;
+  border: 0;
   padding: 0;
   background: transparent;
-  width: min(520px, calc(100vw - 2rem));
-  max-width: 520px;
-  max-height: 90vh;
+  width: min(540px, calc(100vw - 24px));
+  max-width: 540px;
+  max-height: 92dvh;
   margin: auto;
   overflow: visible;
 }
+
 .payment-dialog:modal {
   overscroll-behavior: contain;
 }
+
 .payment-dialog::backdrop {
-  background: rgba(18, 14, 20, 0.75);
+  background: rgb(63 38 48 / 0.56);
   backdrop-filter: blur(4px);
-  overflow: hidden;
   overscroll-behavior: contain;
 }
+
 .payment-modal {
-  background: #ffffff;
-  border-radius: 16px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
   width: 100%;
-  max-height: 90vh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-2);
   overflow: hidden;
 }
+
 .modal-header {
-  padding: 1.25rem 1.5rem;
+  padding: var(--s-4) var(--s-5);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  border-bottom: 1px solid #f0e6ec;
+  gap: var(--s-3);
+  border-bottom: 1px solid var(--c-border);
 }
+
+.modal-kicker {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
 .modal-title {
-  font-size: 1.25rem;
-  color: #3b1e2e;
-  margin: 0.25rem 0 0;
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-20);
+  color: var(--c-text);
 }
+
 .modal-close-btn {
-  background: transparent;
-  border: none;
-  font-size: 1.75rem;
-  line-height: 1;
-  min-inline-size: 32px;
-  min-block-size: 32px;
-  color: #8c717e;
-  cursor: pointer;
+  width: var(--tap);
+  height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text);
+  flex: 0 0 auto;
 }
+
 .modal-body {
-  padding: 1.25rem 1.5rem;
+  padding: var(--s-4) var(--s-5);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
+
+.payment-instructions-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
 .payment-amount-box {
-  background: #fdf5f8;
-  border: 1px solid #f3d4e2;
-  border-radius: 12px;
-  padding: 1rem;
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
   text-align: center;
-  margin-bottom: 1.25rem;
 }
+
 .payment-amount-box span {
   display: block;
-  font-size: 0.85rem;
-  color: #7d5a6c;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
+
 .payment-amount-box strong {
   display: block;
-  font-size: 1.75rem;
-  color: #8c2a5c;
-  margin: 0.25rem 0;
+  margin: 4px 0;
+  font-size: var(--fs-24);
+  color: var(--c-primary);
 }
+
 .payment-amount-box small {
-  color: #a46d88;
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
+
 .cod-instruction-card {
-  background: #fcfbf9;
-  border: 1px dashed #d99a26;
-  border-radius: 12px;
-  padding: 1rem;
-  margin-bottom: 1rem;
+  padding: var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  font-size: var(--fs-14);
 }
-.badge-cod-highlight {
-  display: inline-block;
-  background: #fef3d6;
-  color: #92540c;
-  font-weight: 700;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  margin-bottom: 0.5rem;
+
+.cod-instruction-card p {
+  margin: 0;
 }
-.notice-info {
-  background: #f6fcf8;
-  border: 1px solid #c7ecd2;
-  border-radius: 8px;
-  padding: 0.75rem;
-  font-size: 0.85rem;
-  color: #1e6338;
-  line-height: 1.5;
-  margin-top: 0.5rem;
+
+.cod-checklist {
+  list-style: none;
+  margin: var(--s-1) 0 0;
+  padding: var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--c-success-soft);
+  color: var(--c-success);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
+
+.cod-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--fs-13);
+}
+
+.qris-card,
+.va-card {
+  padding: var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
 .qris-card {
   text-align: center;
-  background: #fcfcfd;
-  border: 1px solid #e8e3e7;
-  border-radius: 12px;
-  padding: 1.25rem;
-  margin-bottom: 1rem;
 }
+
 .qris-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #60525a;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--s-3);
 }
+
 .qris-logo {
-  font-size: 1.1rem;
+  font-size: var(--fs-18);
   font-weight: 800;
-  color: #c91b28;
+  color: var(--c-text);
 }
-.qris-badge-midtrans {
-  background: #ede9fe;
-  color: #6d28d9;
-  font-size: 0.7rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-}
+
 .qris-visual {
   display: flex;
   justify-content: center;
-  margin: 0.5rem 0;
+  margin: var(--s-2) 0;
 }
+
 .qris-image {
   width: 220px;
   height: 220px;
-  max-width: 100%;
   aspect-ratio: 1 / 1;
   object-fit: contain;
-  display: block;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-1);
   background: #ffffff;
-  padding: 0.5rem;
+  padding: var(--s-2);
 }
+
 .qr-placeholder {
   width: 220px;
   height: 220px;
@@ -712,274 +759,218 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  color: #8c717e;
-  background: #ffffff;
-  border: 1px dashed #d9cad3;
-  border-radius: 8px;
-  font-size: 0.78rem;
+  gap: var(--s-2);
+  color: var(--c-text-2);
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
 }
-.sandbox-actions-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
+
 .qris-note {
-  font-size: 0.75rem;
-  color: #7a6e76;
-  margin-top: 0.75rem;
-  line-height: 1.4;
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
+  line-height: 1.5;
 }
-.va-card {
-  background: #fcfbfd;
-  border: 1px solid #e9e1ea;
-  border-radius: 12px;
-  padding: 1.25rem;
-  margin-bottom: 1rem;
-}
+
 .va-badge {
-  display: inline-block;
-  background: #8c2a5c;
-  color: #ffffff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--s-3);
 }
+
+.va-label {
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
+}
+
 .va-copy-row {
+  margin-top: 6px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  background: #ffffff;
-  border: 1px solid #d9cad3;
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
-  margin-top: 0.35rem;
+  gap: var(--s-2);
 }
+
 .va-code {
-  font-family: monospace;
-  font-size: 1.2rem;
+  font-size: var(--fs-18);
   font-weight: 700;
-  color: #3b1e2e;
-  letter-spacing: 1px;
+  color: var(--c-text);
   word-break: break-all;
 }
+
 .copy-control {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
   flex-shrink: 0;
 }
-.button-copy {
-  min-inline-size: 56px;
-  min-block-size: 32px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.8rem;
-}
+
 .copy-live-status {
   position: absolute;
   bottom: calc(100% + 6px);
   right: 0;
   white-space: nowrap;
-  font-size: 0.72rem;
+  font-size: var(--fs-12);
   font-weight: 600;
-  color: #ffffff;
-  background: #166534;
-  padding: 0.2rem 0.5rem;
-  border-radius: 6px;
+  color: var(--c-on-primary);
+  background: var(--c-success);
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--dur-1) var(--ease);
 }
+
 .copy-live-status.visible {
   opacity: 1;
 }
+
 .copy-live-status.failed {
-  background: #b91c1c;
+  background: var(--c-danger);
 }
+
 .biller-info {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-  color: #695861;
+  margin-top: var(--s-2);
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
 }
-.ewallet-action-box {
-  margin-bottom: 1rem;
+
+.button-full {
+  width: 100%;
 }
-.button-deeplink {
-  display: block;
-  text-align: center;
-  text-decoration: none;
-  background: #0081a7;
-  color: #ffffff;
-  padding: 0.65rem;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.85rem;
-}
+
 .instructions-accordion {
-  margin: 1rem 0;
-  background: #f9f7f8;
-  padding: 0.85rem 1rem;
-  border-radius: 8px;
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
 }
+
 .instructions-accordion h2 {
-  font-size: 0.85rem;
-  margin: 0 0 0.5rem;
-  color: #4b303d;
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--c-text);
 }
+
 .instructions-accordion ol {
   margin: 0;
-  padding-left: 1.2rem;
-  font-size: 0.8rem;
-  color: #5c4753;
-  line-height: 1.5;
+  padding-left: var(--s-5);
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
+  line-height: 1.55;
 }
+
 .realtime-status-box {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-radius: 10px;
-  padding: 0.85rem;
-  margin-bottom: 1rem;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-success-soft);
+  color: var(--c-success);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
 }
+
 .status-poll-indicator {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--s-2);
+  font-size: var(--fs-13);
 }
+
 .poll-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #16a34a;
-  animation: pulse 1.5s infinite;
+  background: var(--c-success);
+  flex: 0 0 auto;
 }
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.85); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .poll-dot {
-    animation: none;
-  }
-}
-.button-check-status {
-  width: 100%;
-  padding: 0.5rem;
-  font-size: 0.85rem;
-  border-color: #86efac;
-  color: #166534;
-}
-.sync-notice {
-  margin-top: 0.5rem;
-  font-size: 0.8rem;
-  color: #15803d;
-  font-weight: 600;
-}
-.sandbox-helper-box {
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 10px;
-  padding: 0.85rem;
-  margin-bottom: 1rem;
-}
-.helper-label {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #475569;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.25rem;
-}
-.sandbox-helper-box p {
-  font-size: 0.78rem;
-  color: #475569;
-  margin: 0 0 0.5rem;
-}
-.simulator-external-link {
-  display: inline-block;
-  background: #3b82f6;
-  color: #ffffff;
-  padding: 0.4rem 0.8rem;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-decoration: none;
-  margin-bottom: 0.35rem;
-}
-.sandbox-helper-box small {
-  display: block;
-  font-size: 0.72rem;
-  color: #64748b;
-}
+
 .simulator-box {
-  background: #fff8eb;
-  border: 1px solid #ffd480;
-  border-radius: 10px;
-  padding: 0.9rem;
-  margin-top: 0.75rem;
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
 }
-.simulator-title {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: #92540c;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.35rem;
-}
-.simulator-box p {
-  font-size: 0.75rem;
-  color: #78480e;
-  margin: 0 0 0.6rem;
-}
-.button-simulate {
-  width: 100%;
-  background: #92540c;
-  color: #ffffff;
-  border: none;
-  padding: 0.6rem;
-  font-size: 0.85rem;
+
+.simulator-title,
+.helper-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-13);
   font-weight: 700;
-  border-radius: 8px;
-  cursor: pointer;
 }
-.button-simulate:hover:not(:disabled) {
-  background: #754209;
+
+.simulator-box p,
+.sandbox-helper-box p {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.5;
 }
+
+.sandbox-helper-box {
+  padding: var(--s-3) var(--s-4);
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  color: var(--c-text-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.sandbox-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
 .payment-success-card {
   text-align: center;
-  padding: 2rem 1rem;
+  padding: var(--s-6) var(--s-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
 }
+
 .success-icon {
   width: 56px;
   height: 56px;
-  line-height: 56px;
-  border-radius: 50%;
-  background: #e6f7ec;
-  color: #1f8a42;
-  font-size: 2rem;
-  font-weight: bold;
-  margin: 0 auto 1rem;
+  border-radius: var(--r-pill);
+  background: var(--c-success-soft);
+  color: var(--c-success);
+  display: grid;
+  place-items: center;
 }
+
 .payment-success-card h2 {
-  color: #1f8a42;
-  font-size: 1.4rem;
-  margin: 0 0 0.5rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-24);
+  color: var(--c-success);
 }
+
 .payment-success-card p {
-  color: #5a4b53;
-  margin-bottom: 1.5rem;
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
 }
+
 .modal-footer {
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #f0e6ec;
+  padding: var(--s-3) var(--s-5);
+  border-top: 1px solid var(--c-border);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.75rem;
-  background: #faf8fa;
+  gap: var(--s-2);
+  background: var(--c-bg);
 }
 </style>
