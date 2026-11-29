@@ -82,30 +82,41 @@ const midtransSimulatorInfo = computed(() => {
   const type = String(props.payment?.payment_type || '').toLowerCase()
   if (type === 'qris') {
     return {
-      url: 'https://simulator.sandbox.midtrans.com/qris/index',
+      url: 'https://simulator.sandbox.midtrans.com/v2/qris/index',
       label: 'Buka Midtrans QRIS Simulator',
-      hint: 'Salin URL QR Code di bawah, lalu tempel pada halaman Midtrans QRIS Simulator.',
+      hint: 'Salin URL QR Code di bawah, tempel di Midtrans QRIS Simulator v2, lalu pilih issuer mana saja (GoPay, ShopeePay, DANA, OVO, atau LinkAja).',
     }
   }
-  if (type === 'bank_transfer' && ['bca', 'bni', 'bri'].includes(bank)) {
+  if (type === 'bank_transfer' && ['bca', 'bni'].includes(bank)) {
     return {
       url: `https://simulator.sandbox.midtrans.com/${bank}/va/index`,
       label: `Buka Midtrans ${bank.toUpperCase()} VA Simulator`,
       hint: `Salin nomor Virtual Account ${bank.toUpperCase()} di atas, lalu tempel di simulator Midtrans.`,
     }
   }
+  if (type === 'bank_transfer' && bank === 'bri') {
+    return {
+      url: 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=bri',
+      label: 'Buka Midtrans BRI VA Simulator',
+      hint: 'Salin nomor Virtual Account BRI di atas, lalu tempel di simulator Midtrans.',
+    }
+  }
   if (type === 'echannel') {
     return {
-      url: 'https://simulator.sandbox.midtrans.com/mandiri/bill/index',
+      url: 'https://simulator.sandbox.midtrans.com/openapi/va/index?bank=mandiri',
       label: 'Buka Midtrans Mandiri Bill Simulator',
       hint: 'Masukkan Kode Perusahaan & Bill Key di atas pada simulator Mandiri Bill Midtrans.',
     }
   }
-  if (type === 'gopay') {
+  if (type === 'gopay' || type === 'shopeepay') {
     return {
-      url: 'https://simulator.sandbox.midtrans.com/gopay/ui/index',
-      label: 'Buka Midtrans GoPay Simulator',
-      hint: 'Salin URL QR Code GoPay di bawah atau klik tombol pembayaran GoPay.',
+      url: props.payment?.qr_url
+        ? 'https://simulator.sandbox.midtrans.com/v2/qris/index'
+        : 'https://simulator.sandbox.midtrans.com/v2/deeplink/index',
+      label: `Buka Midtrans ${type === 'shopeepay' ? 'ShopeePay' : 'GoPay'} Simulator`,
+      hint: props.payment?.qr_url
+        ? 'Salin URL QR Code di bawah lalu tempel di simulator QRIS v2 Midtrans, atau klik tombol pembayaran e-wallet.'
+        : 'Tempel tautan deeplink pembayaran pada simulator Deeplink Midtrans.',
     }
   }
   return {
