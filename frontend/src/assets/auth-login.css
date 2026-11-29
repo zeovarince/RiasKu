@@ -1,0 +1,502 @@
+/* ==========================================================================
+   RiasKu Auth Redesign — Tersambung ke tokens.css (Studio Rias Surabaya)
+   Mobile-first breakpoints ONLY: 1024px
+   ========================================================================== */
+.auth-redesign {
+  --cream: var(--c-bg);
+  --blush: var(--c-primary-soft);
+  --rose: var(--c-primary);
+  --apricot: var(--c-warning-soft);
+  --burgundy: var(--c-primary);
+  --espresso: var(--c-text);
+  --brand: var(--c-text);
+  --rose-hover: var(--c-primary-hover);
+  --line: var(--c-border);
+  --muted: var(--c-text-2);
+  --faint: var(--c-text-3);
+  --danger: var(--c-danger);
+
+  min-height: 100dvh;
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--c-text);
+  background: var(--c-bg);
+}
+
+.auth-redesign *,
+.auth-redesign *::before,
+.auth-redesign *::after {
+  box-sizing: border-box;
+}
+
+.auth-redesign button,
+.auth-redesign input {
+  font-family: inherit;
+  color: inherit;
+}
+
+.auth-redesign a {
+  color: var(--c-primary);
+  text-decoration: none;
+}
+
+.auth-redesign a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-redesign.shell {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 100dvh;
+  background: var(--c-bg);
+}
+
+.auth-redesign .visual {
+  display: none;
+}
+
+.auth-redesign .panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--c-bg);
+}
+
+.auth-redesign .panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--gutter) 0;
+}
+
+.auth-redesign .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tap);
+}
+
+.auth-redesign .brand:hover {
+  text-decoration: none;
+}
+
+.auth-redesign .brand-icon {
+  display: block;
+  width: 36px;
+  height: auto;
+  border-radius: var(--r-sm);
+}
+
+.auth-redesign .back {
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.auth-redesign .panel-main {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-6) var(--gutter) var(--s-8);
+}
+
+.auth-redesign .card {
+  width: 100%;
+  max-width: 400px;
+}
+
+@media (min-width: 1024px) {
+  .auth-redesign.shell {
+    grid-template-columns: 1.05fr 0.95fr;
+  }
+
+  .auth-redesign .visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--s-10);
+    background: linear-gradient(155deg, var(--c-surface-2) 0%, var(--c-primary-soft) 100%);
+    border-right: 1px solid var(--c-border);
+  }
+
+  .auth-redesign .visual-inner {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+  }
+
+  .auth-redesign .visual-brand {
+    font-family: var(--font-display);
+    font-size: var(--fs-24);
+    font-weight: 700;
+    color: var(--c-text);
+  }
+
+  .auth-redesign .visual-brand span {
+    color: var(--c-primary);
+  }
+
+  .auth-redesign .visual-headline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-32);
+    font-weight: 600;
+    line-height: var(--lh-tight);
+    color: var(--c-text);
+    text-wrap: balance;
+  }
+
+  .auth-redesign .visual-copy {
+    margin: 0;
+    font-size: var(--fs-16);
+    color: var(--c-text-2);
+    line-height: var(--lh-normal);
+  }
+
+  .auth-redesign .visual-product-showcase {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: var(--s-4);
+    align-items: end;
+  }
+
+  .auth-redesign .showcase-card {
+    aspect-ratio: 1 / 1;
+    border-radius: var(--r-xl);
+    overflow: hidden;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface);
+    box-shadow: var(--shadow-2);
+  }
+
+  .auth-redesign .visual-highlights {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .auth-redesign .visual-highlights li {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--fs-14);
+    font-weight: 600;
+    color: var(--c-text);
+  }
+
+  .auth-redesign .visual-highlights svg {
+    color: var(--c-primary);
+    flex: 0 0 auto;
+  }
+
+  .auth-redesign .panel {
+    background: var(--c-surface);
+  }
+
+  .auth-redesign .panel-top {
+    padding: var(--s-6) var(--s-8) 0;
+  }
+
+  .auth-redesign .panel-main {
+    padding: var(--s-6) var(--s-8) var(--s-10);
+  }
+}
+
+/* Tab Masuk / Daftar */
+.auth-redesign .tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  margin: 0 0 var(--s-6);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  align-items: center;
+}
+
+.auth-redesign .tab {
+  position: relative;
+  z-index: 1;
+  min-height: var(--tap);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--c-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none !important;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.auth-redesign .tab[aria-selected='true'] {
+  color: var(--c-text);
+  font-weight: 700;
+}
+
+.auth-redesign .tab-ind {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  background: var(--c-surface);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-2) var(--ease);
+  pointer-events: none;
+}
+
+.auth-redesign .tabs[data-active='register'] .tab-ind {
+  transform: translateX(100%);
+}
+
+.auth-redesign h1 {
+  margin: 0 0 var(--s-1);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-24);
+  line-height: var(--lh-tight);
+  color: var(--c-text);
+}
+
+.auth-redesign .sub {
+  margin: 0 0 var(--s-5);
+  font-size: var(--fs-14);
+  line-height: var(--lh-normal);
+  color: var(--c-text-2);
+}
+
+.auth-redesign form {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.auth-redesign .field label {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--c-text);
+  margin-bottom: 6px;
+}
+
+.auth-redesign .control {
+  position: relative;
+}
+
+.auth-redesign .control .ico {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--c-text-3);
+  pointer-events: none;
+}
+
+.auth-redesign .control input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 46px 0 42px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  font-size: var(--fs-16);
+  color: var(--c-text);
+  transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+
+.auth-redesign .control input::placeholder {
+  color: var(--c-text-3);
+}
+
+.auth-redesign .control input:focus {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px rgb(156 74 99 / 0.16);
+}
+
+.auth-redesign .control input:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 1px;
+}
+
+.auth-redesign .control input[aria-invalid='true'] {
+  border-color: var(--c-danger);
+}
+
+.auth-redesign .toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: transparent;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  color: var(--c-text-2);
+}
+
+.auth-redesign .toggle:hover {
+  color: var(--c-primary);
+  background: var(--c-surface-2);
+}
+
+.auth-redesign .toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.auth-redesign .err {
+  margin: 6px 2px 0;
+  font-size: var(--fs-13);
+  color: var(--c-danger);
+}
+
+.auth-redesign .err:empty {
+  display: none;
+}
+
+.auth-redesign .alert {
+  display: none;
+  gap: var(--s-2);
+  align-items: flex-start;
+  margin-bottom: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-danger-soft);
+  border: 1px solid #ebc3c8;
+  color: var(--c-danger);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+.auth-redesign .alert.show {
+  display: flex;
+}
+
+.auth-redesign .alert.ok {
+  background: var(--c-success-soft);
+  border-color: #bfe1cd;
+  color: var(--c-success);
+}
+
+.auth-redesign .btn {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--fs-16);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  box-shadow: var(--shadow-1);
+  transition: background-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+}
+
+.auth-redesign .btn:hover:not(:disabled) {
+  background: var(--c-primary-hover);
+}
+
+.auth-redesign .btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.auth-redesign .btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-redesign .spinner {
+  display: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-top-color: #ffffff;
+  animation: loginSpin 0.7s linear infinite;
+}
+
+.auth-redesign .btn.loading .spinner {
+  display: block;
+}
+
+@keyframes loginSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.auth-redesign .terms {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--c-text-2);
+  text-align: center;
+}
+
+.auth-redesign .switch {
+  margin: var(--s-5) 0 0;
+  text-align: center;
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
+}
+
+.auth-redesign .link-btn {
+  font-weight: 700;
+  color: var(--c-primary);
+}
+
+.auth-redesign .social-auth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+
+.auth-redesign .social-divider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--c-text-2);
+  font-size: var(--fs-13);
+}
+
+.auth-redesign .social-divider::before,
+.auth-redesign .social-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--c-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-redesign .spinner {
+    animation: none;
+  }
+}
