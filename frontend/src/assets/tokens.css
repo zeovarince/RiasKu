@@ -1,0 +1,259 @@
+:root {
+  /* Warna — Studio Rias Surabaya (netral hangat, seluruh pasangan teks >= 4.5:1) */
+  --c-bg: #fffaf8;
+  --c-surface: #ffffff;
+  --c-surface-2: #fbf1f2;
+  --c-border: #eedfe1;
+  --c-text: #3f2630;
+  --c-text-2: #6e5660;
+  --c-text-3: #7f6770;
+
+  /* Brand */
+  --c-primary: #9c4a63;
+  --c-primary-hover: #853b53;
+  --c-primary-soft: #f6dde4;
+  --c-on-primary: #ffffff;
+
+  /* Status (selaras label stok PPL-22) */
+  --c-success: #2f7a55;
+  --c-success-soft: #e3f3ea;
+  --c-warning: #8a5a0f;
+  --c-warning-soft: #fdf0d9;
+  --c-danger: #b03a48;
+  --c-danger-soft: #fbe4e6;
+  --c-info: #3d5a8a;
+  --c-info-soft: #e6edf8;
+
+  /* Tipografi — 2 keluarga font */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-32: 2rem;
+  --fs-display: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --lh-tight: 1.2;
+  --lh-normal: 1.55;
+
+  /* Ruang (kelipatan 4) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+
+  /* Radius */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* Bayangan halus */
+  --shadow-1: 0 1px 2px rgb(63 38 48 / 0.06), 0 2px 8px rgb(63 38 48 / 0.05);
+  --shadow-2: 0 8px 24px rgb(63 38 48 / 0.1);
+
+  /* Layout */
+  --container: 1200px;
+  --gutter: 16px;
+  --header-h: 56px;
+  --tabbar-h: 64px;
+  --tap: 44px;
+
+  /* Gerak */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+
+  /* Alias kompatibilitas untuk komponen warisan selama transisi */
+  --ink: var(--c-text);
+  --rose: var(--c-primary);
+  --rose-soft: var(--c-primary-soft);
+  --pink: var(--c-primary-soft);
+  --cream: var(--c-warning-soft);
+  --paper: var(--c-bg);
+  --border: var(--c-border);
+  --muted: var(--c-text-2);
+  --white: var(--c-surface);
+  --serif: var(--font-display);
+  --mono: var(--font-body);
+  --ease-out: var(--ease);
+  --ease-in-out: var(--ease);
+  --ease-drawer: var(--ease);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 64px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+/* Base reset & aksesibilitas global */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  min-width: 320px;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + var(--s-4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
+  line-height: var(--lh-normal);
+  color: var(--c-text);
+  background: var(--c-bg);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+img,
+picture,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+input,
+textarea,
+select {
+  font-size: var(--fs-16);
+}
+
+small {
+  font-size: var(--fs-12);
+}
+
+button {
+  font-size: inherit;
+  cursor: pointer;
+}
+
+button,
+a,
+[role='button'],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: var(--s-4);
+  z-index: 9999;
+  min-height: var(--tap);
+  padding: var(--s-2) var(--s-4);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  box-shadow: var(--shadow-2);
+  transition: top var(--dur-1) var(--ease);
+}
+
+.skip-link:focus {
+  top: var(--s-3);
+}
+
+/* Token alias untuk panel admin (konsisten 1 sumber) */
+.admin-layout {
+  --admin-sidebar: var(--c-primary);
+  --admin-sidebar-dark: var(--c-primary-hover);
+  --admin-ink: var(--c-text);
+  --admin-text: var(--c-text);
+  --admin-text-muted: var(--c-text-2);
+  --admin-muted: var(--c-text-2);
+  --admin-line: var(--c-border);
+  --admin-border: var(--c-border);
+  --admin-surface: var(--c-surface);
+  --admin-primary: var(--c-primary);
+  --admin-accent: var(--c-primary);
+  --admin-danger: var(--c-danger);
+  --admin-radius-input: var(--r-sm);
+  --admin-radius-card: var(--r-lg);
+  --admin-radius-pill: var(--r-pill);
+}
+

@@ -4,6 +4,9 @@ import { useRoute } from 'vue-router'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminBadge from './AdminBadge.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppEmptyState from '@/components/AppEmptyState.vue'
 import { adminService } from '@/services/adminService'
 import { formatRupiah } from '@/utils/currency'
 
@@ -278,48 +281,93 @@ onMounted(async () => {
             </label>
           </div>
 
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th>Tanggal</th>
-                  <th>Produk & Variasi</th>
-                  <th>Qty Masuk</th>
-                  <th>Harga Modal</th>
-                  <th>Supplier / Catatan</th>
-                  <th>Dicatat Oleh</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="loading"><td colspan="6" class="admin-empty">Memuat riwayat barang masuk...</td></tr>
-                <tr v-else-if="!history.length"><td colspan="6" class="admin-empty">Belum ada transaksi barang masuk.</td></tr>
-                <tr v-for="row in history" :key="row.id">
-                  <td>
-                    <strong>{{ formatTanggal(row.tanggal_masuk) }}</strong>
-                    <small>{{ row.created_at ? formatTanggal(row.created_at) : '-' }}</small>
-                  </td>
-                  <td>
+          <AppSkeleton v-if="loading" variant="list" :count="4" />
+
+          <AppEmptyState
+            v-else-if="!history.length"
+            icon="inbox"
+            title="Belum ada riwayat masuk"
+            description="Catat penerimaan stok pertama menggunakan formulir di atas."
+          />
+
+          <div v-else>
+            <!-- Mobile Card List (< 768px) -->
+            <div class="admin-mobile-cards">
+              <article v-for="row in history" :key="`m-${row.id}`" class="admin-mcard">
+                <div class="admin-mcard-head">
+                  <div>
                     <strong>{{ row.produk?.name || '-' }}</strong>
-                    <small>{{ row.varian?.name || '-' }}</small>
-                  </td>
-                  <td><AdminBadge tone="green">+{{ row.quantity }} pcs</AdminBadge></td>
-                  <td>{{ row.unit_cost ? formatRupiah(row.unit_cost) : '-' }}</td>
-                  <td>
-                    <strong>{{ row.supplier || '-' }}</strong>
-                    <small v-if="row.notes">{{ row.notes }}</small>
-                  </td>
-                  <td>{{ row.recorded_by?.name || '-' }}</td>
-                </tr>
-              </tbody>
-            </table>
+                    <span class="admin-text-muted">{{ row.varian?.name || '-' }} · {{ formatTanggal(row.tanggal_masuk) }}</span>
+                  </div>
+                  <AdminBadge tone="green">+{{ row.quantity }} pcs</AdminBadge>
+                </div>
+                <div class="admin-mcard-meta">
+                  <div>
+                    <span class="admin-mcard-label">Harga Modal</span>
+                    <strong>{{ row.unit_cost ? formatRupiah(row.unit_cost) : '-' }}</strong>
+                  </div>
+                  <div>
+                    <span class="admin-mcard-label">Supplier</span>
+                    <span>{{ row.supplier || '-' }}</span>
+                  </div>
+                  <div>
+                    <span class="admin-mcard-label">Dicatat Oleh</span>
+                    <span>{{ row.recorded_by?.name || '-' }}</span>
+                  </div>
+                  <div v-if="row.notes">
+                    <span class="admin-mcard-label">Catatan</span>
+                    <span>{{ row.notes }}</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <!-- Desktop Table (>= 768px) -->
+            <div class="admin-table-wrap admin-table-desktop">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Produk & Variasi</th>
+                    <th>Qty Masuk</th>
+                    <th>Harga Modal</th>
+                    <th>Supplier / Catatan</th>
+                    <th>Dicatat Oleh</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in history" :key="row.id">
+                    <td>
+                      <strong>{{ formatTanggal(row.tanggal_masuk) }}</strong>
+                      <small>{{ row.created_at ? formatTanggal(row.created_at) : '-' }}</small>
+                    </td>
+                    <td>
+                      <strong>{{ row.produk?.name || '-' }}</strong>
+                      <small>{{ row.varian?.name || '-' }}</small>
+                    </td>
+                    <td><AdminBadge tone="green">+{{ row.quantity }} pcs</AdminBadge></td>
+                    <td>{{ row.unit_cost ? formatRupiah(row.unit_cost) : '-' }}</td>
+                    <td>
+                      <strong>{{ row.supplier || '-' }}</strong>
+                      <small v-if="row.notes">{{ row.notes }}</small>
+                    </td>
+                    <td>{{ row.recorded_by?.name || '-' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div class="admin-table-foot">
             <span>Menampilkan {{ history.length }} dari {{ meta.total }} transaksi</span>
             <div class="admin-pagination">
-              <button type="button" :disabled="meta.current_page <= 1" @click="loadHistory(meta.current_page - 1)">‹</button>
+              <button type="button" aria-label="Halaman sebelumnya" :disabled="meta.current_page <= 1" @click="loadHistory(meta.current_page - 1)">
+                <AppIcon name="chevron-left" :size="16" />
+              </button>
               <span class="pagination-page">{{ meta.current_page }} / {{ meta.last_page || 1 }}</span>
-              <button type="button" :disabled="meta.current_page >= meta.last_page" @click="loadHistory(meta.current_page + 1)">›</button>
+              <button type="button" aria-label="Halaman berikutnya" :disabled="meta.current_page >= meta.last_page" @click="loadHistory(meta.current_page + 1)">
+                <AppIcon name="chevron-right" :size="16" />
+              </button>
             </div>
           </div>
         </article>
@@ -331,14 +379,17 @@ onMounted(async () => {
           <AdminBadge tone="gold">{{ restockProducts.length }} item</AdminBadge>
         </div>
         <p class="admin-panel-hint">Produk dengan stok pada atau di bawah batas minimum.</p>
-        <p v-if="!restockProducts.length" class="admin-panel-hint">Semua produk memiliki stok aman.</p>
+        <AppSkeleton v-if="loading && !restockProducts.length" variant="list" :count="3" />
+        <p v-else-if="!restockProducts.length" class="admin-panel-hint">Semua produk memiliki stok aman.</p>
         <div v-for="product in restockProducts" :key="product.id" class="admin-restock-item">
           <span class="admin-product-thumb"><span>R</span></span>
-          <div>
+          <div class="restock-item-body">
             <strong>{{ product.name }}</strong>
             <small>Stok {{ product.total_stock }} pcs · min. {{ product.min_stock }} pcs</small>
-            <AdminBadge :tone="restockTone(product.restock_status)">{{ product.restock_status }}</AdminBadge>
-            <button type="button" class="admin-mini-link" @click="selectProductForRestock(product)">Catat barang masuk</button>
+            <div class="restock-item-foot">
+              <AdminBadge :tone="restockTone(product.restock_status)">{{ product.restock_status }}</AdminBadge>
+              <button type="button" class="admin-mini-link" @click="selectProductForRestock(product)">Catat barang masuk</button>
+            </div>
           </div>
         </div>
       </aside>
@@ -347,54 +398,46 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.admin-alert-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border-radius: var(--admin-radius-input, 12px);
-  margin-bottom: 20px;
-  font-size: 0.92rem;
-  font-weight: 500;
-}
-.admin-alert-banner.success {
-  background-color: #E6F4EA;
-  color: #137333;
-  border: 1px solid #CEEAD6;
-}
-.admin-alert-banner.danger {
-  background-color: #FDF1F2;
-  color: #C53030;
-  border: 1px solid #F8D7DA;
-}
-.admin-alert-close {
-  margin-left: auto;
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: inherit;
-  line-height: 1;
-}
-.admin-error-text {
-  color: #C53030;
-  font-size: 0.78rem;
-  font-weight: 400;
-}
 .is-invalid {
-  border-color: #C53030 !important;
+  border-color: var(--c-danger);
 }
+
 .stock-filters {
-  margin-bottom: 14px;
+  margin-bottom: var(--s-4);
 }
+
 .stock-date-range {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s-2);
 }
-.pagination-page {
-  font-size: 0.88rem;
-  font-weight: 500;
-  padding: 0 8px;
+
+.stock-date-range input {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.restock-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.restock-item-body strong,
+.restock-item-body small {
+  display: block;
+}
+
+.restock-item-body small {
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
+  margin: 2px 0 6px;
+}
+
+.restock-item-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
 }
 </style>

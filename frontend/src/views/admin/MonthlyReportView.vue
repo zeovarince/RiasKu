@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import AdminBadge from './AdminBadge.vue'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
+import AppEmptyState from '@/components/AppEmptyState.vue'
 import { adminService } from '@/services/adminService'
 
 const now = new Date()
@@ -241,37 +243,71 @@ onMounted(() => loadReport())
           </div>
         </div>
 
-        <p v-if="loading" class="admin-panel-hint">Memuat transaksi…</p>
-        <div class="admin-table-wrap">
-          <table class="admin-table monthly-transactions-table">
-            <thead>
-              <tr>
-                <th>Tanggal</th>
-                <th>ID transaksi</th>
-                <th>Keterangan</th>
-                <th>Jenis</th>
-                <th>Jumlah</th>
-                <th>Nominal</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in transactions" :key="row.type + row.transaction_id">
-                <td>{{ formatDate(row.date) }}</td>
-                <td><strong class="admin-code">{{ row.transaction_id }}</strong></td>
-                <td class="monthly-description">{{ row.description }}</td>
-                <td><AdminBadge :tone="transactionTone(row)">{{ row.type }}</AdminBadge></td>
-                <td>{{ row.quantity }} pcs</td>
-                <td :class="row.type === 'Pendapatan' ? 'monthly-income' : 'monthly-expense'">
-                  {{ row.amount === null ? '—' : formatCurrency(row.amount) }}
-                </td>
-                <td>{{ row.status }}</td>
-              </tr>
-              <tr v-if="!loading && transactions.length === 0">
-                <td colspan="7" class="admin-empty">Tidak ada transaksi untuk periode dan pencarian ini.</td>
-              </tr>
-            </tbody>
-          </table>
+        <AppSkeleton v-if="loading" variant="list" :count="4" />
+
+        <AppEmptyState
+          v-else-if="transactions.length === 0"
+          icon="file-text"
+          title="Belum ada transaksi"
+          description="Tidak ada transaksi untuk periode dan pencarian ini."
+        />
+
+        <div v-else>
+          <!-- Mobile Card List (< 768px) -->
+          <div class="admin-mobile-cards">
+            <article v-for="row in transactions" :key="`m-${row.type}-${row.transaction_id}`" class="admin-mcard">
+              <div class="admin-mcard-head">
+                <div>
+                  <strong class="admin-code">{{ row.transaction_id }}</strong>
+                  <span class="admin-text-muted">{{ formatDate(row.date) }}</span>
+                </div>
+                <AdminBadge :tone="transactionTone(row)">{{ row.type }}</AdminBadge>
+              </div>
+              <p class="monthly-mcard-desc">{{ row.description }}</p>
+              <div class="admin-mcard-meta">
+                <div>
+                  <span class="admin-mcard-label">Nominal</span>
+                  <strong :class="row.type === 'Pendapatan' ? 'monthly-income' : 'monthly-expense'">
+                    {{ row.amount === null ? '—' : formatCurrency(row.amount) }}
+                  </strong>
+                </div>
+                <div>
+                  <span class="admin-mcard-label">Jumlah &amp; Status</span>
+                  <span>{{ row.quantity }} pcs · {{ row.status }}</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Desktop Table (>= 768px) -->
+          <div class="admin-table-wrap admin-table-desktop">
+            <table class="admin-table monthly-transactions-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>ID transaksi</th>
+                  <th>Keterangan</th>
+                  <th>Jenis</th>
+                  <th>Jumlah</th>
+                  <th>Nominal</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in transactions" :key="row.type + row.transaction_id">
+                  <td>{{ formatDate(row.date) }}</td>
+                  <td><strong class="admin-code">{{ row.transaction_id }}</strong></td>
+                  <td class="monthly-description">{{ row.description }}</td>
+                  <td><AdminBadge :tone="transactionTone(row)">{{ row.type }}</AdminBadge></td>
+                  <td>{{ row.quantity }} pcs</td>
+                  <td :class="row.type === 'Pendapatan' ? 'monthly-income' : 'monthly-expense'">
+                    {{ row.amount === null ? '—' : formatCurrency(row.amount) }}
+                  </td>
+                  <td>{{ row.status }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
         <div class="monthly-pagination">
           <span>Menampilkan {{ startRow }}–{{ endRow }} dari {{ meta.total }}</span>
@@ -295,51 +331,225 @@ onMounted(() => loadReport())
 </template>
 
 <style scoped>
-.monthly-report-page { display: flex; flex-direction: column; gap: 14px; }
-.monthly-period { min-width: 105px; margin: 0; gap: 4px; }
-.monthly-period span { color: #927e83; font-size: 8px; }
-.monthly-period select { min-height: 34px; }
-.monthly-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.monthly-metrics .admin-metric-card { min-width: 0; }
-.monthly-metrics .admin-metric-card > strong { font-size: clamp(15px, 1.5vw, 21px); }
-.monthly-chart-panel { padding: 18px; }
-.monthly-chart-wrap { position: relative; height: 220px; margin-top: 16px; }
-.monthly-chart-wrap.is-loading { opacity: .55; }
-.monthly-chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
-.monthly-chart-grid { stroke: #f0e4e7; stroke-width: 1; }
-.monthly-chart-line { fill: none; stroke: #a34d6b; stroke-linecap: round; stroke-linejoin: round; stroke-width: 4; vector-effect: non-scaling-stroke; }
-.monthly-chart-label { fill: #a28e94; font-size: 11px; }
-.monthly-chart-empty { position: absolute; inset: 35% 0 auto; margin: 0; color: #a28e94; font-size: 10px; text-align: center; }
-.monthly-transactions-panel { min-width: 0; }
-.monthly-panel-subtitle { margin: 4px 0 0; color: #a28e94; font-size: 8px; }
-.monthly-search { width: min(280px, 45vw); }
-.monthly-description { min-width: 170px; white-space: normal !important; }
-.monthly-income { color: #3b8564 !important; font-weight: 700; }
-.monthly-expense { color: #ad7651 !important; font-weight: 700; }
-.monthly-negative { color: #b45360 !important; }
-.monthly-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; color: #927e83; font-size: 8px; }
-.monthly-pagination > div { display: flex; align-items: center; gap: 9px; }
-.monthly-pagination button:disabled, .monthly-report-page button:disabled { opacity: .55; cursor: not-allowed; }
-.monthly-report-error { margin: 0; padding: 10px 12px; border: 1px solid #edc7ce; border-radius: 8px; color: #9b3f50; background: #fff5f6; font-size: 10px; }
-.monthly-report-state { color: #927e83; font-size: 10px; }
-.monthly-report-note { display: flex; justify-content: space-between; gap: 14px; background: #fffaf1; border-color: #f0dfc5; }
-.monthly-report-note strong { color: #74552d; font-size: 10px; }
-.monthly-report-note p { margin: 4px 0 0; color: #9e8567; font-size: 8px; line-height: 1.6; }
-@media (max-width: 1120px) {
-  .monthly-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.monthly-report-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
 }
-@media (max-width: 760px) {
-  .monthly-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .monthly-period { min-width: 0; flex: 1; }
-  .monthly-pagination { align-items: flex-start; flex-direction: column; }
-  .monthly-pagination > div { flex-wrap: wrap; }
-  .monthly-report-note { align-items: flex-start; flex-direction: column; }
+
+.monthly-period {
+  flex: 1 1 130px;
+  min-width: 0;
+  margin: 0;
+  gap: 4px;
 }
-@media (max-width: 520px) {
-  .monthly-metrics { grid-template-columns: 1fr 1fr; }
-  .monthly-chart-panel { padding: 14px 12px; }
-  .monthly-chart-wrap { height: 175px; }
-  .monthly-transactions-panel .admin-toolbar-actions { align-items: stretch; }
-  .monthly-search { width: 100%; }
+
+.monthly-period span {
+  color: var(--c-text-2);
+  font-size: var(--fs-12);
+}
+
+.monthly-period select {
+  min-height: var(--tap);
+}
+
+.monthly-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.monthly-metrics .admin-metric-card {
+  min-width: 0;
+}
+
+.monthly-metrics .admin-metric-card > strong {
+  font-size: clamp(1rem, 1.4vw, 1.35rem);
+}
+
+.monthly-chart-panel {
+  padding: var(--s-4);
+}
+
+.monthly-chart-wrap {
+  position: relative;
+  height: 185px;
+  margin-top: var(--s-4);
+}
+
+.monthly-chart-wrap.is-loading {
+  opacity: 0.55;
+}
+
+.monthly-chart-wrap svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.monthly-chart-grid {
+  stroke: var(--c-border);
+  stroke-width: 1;
+}
+
+.monthly-chart-line {
+  fill: none;
+  stroke: var(--c-primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.monthly-chart-label {
+  fill: var(--c-text-2);
+  font-size: var(--fs-12);
+}
+
+.monthly-chart-empty {
+  position: absolute;
+  inset: 35% 0 auto;
+  margin: 0;
+  color: var(--c-text-2);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+.monthly-transactions-panel {
+  min-width: 0;
+}
+
+.monthly-panel-subtitle {
+  margin: 4px 0 0;
+  color: var(--c-text-2);
+  font-size: var(--fs-13);
+}
+
+.monthly-search {
+  width: 100%;
+}
+
+.monthly-description {
+  min-width: 170px;
+  white-space: normal !important;
+}
+
+.monthly-mcard-desc {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--c-text);
+  line-height: 1.45;
+}
+
+.monthly-income {
+  color: var(--c-success) !important;
+  font-weight: 700;
+}
+
+.monthly-expense {
+  color: var(--c-warning) !important;
+  font-weight: 700;
+}
+
+.monthly-negative {
+  color: var(--c-danger) !important;
+}
+
+.monthly-pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  color: var(--c-text-2);
+  font-size: var(--fs-13);
+}
+
+.monthly-pagination > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.monthly-pagination button:disabled,
+.monthly-report-page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.monthly-report-error {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid color-mix(in srgb, var(--c-danger) 28%, transparent);
+  border-radius: var(--r-md);
+  color: var(--c-danger);
+  background: var(--c-danger-soft);
+  font-size: var(--fs-14);
+}
+
+.monthly-report-state {
+  color: var(--c-text-2);
+  font-size: var(--fs-14);
+}
+
+.monthly-report-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  background: var(--c-warning-soft);
+  border-color: color-mix(in srgb, var(--c-warning) 28%, transparent);
+}
+
+.monthly-report-note strong {
+  color: var(--c-text);
+  font-size: var(--fs-14);
+}
+
+.monthly-report-note p {
+  margin: 4px 0 0;
+  color: var(--c-text-2);
+  font-size: var(--fs-13);
+  line-height: 1.55;
+}
+
+@media (min-width: 768px) {
+  .monthly-period {
+    flex: 0 0 auto;
+    min-width: 130px;
+  }
+
+  .monthly-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .monthly-chart-panel {
+    padding: var(--s-5);
+  }
+
+  .monthly-chart-wrap {
+    height: 220px;
+  }
+
+  .monthly-search {
+    width: min(280px, 45vw);
+  }
+
+  .monthly-pagination {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .monthly-report-note {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .monthly-metrics {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 </style>

@@ -3,6 +3,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminPageHeader from './AdminPageHeader.vue'
 import AdminIcon from '@/components/admin/AdminIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import BarcodeScannerModal from '@/components/admin/BarcodeScannerModal.vue'
 import { adminService } from '@/services/adminService'
 import { useHardwareBarcodeScanner } from '@/composables/useHardwareBarcodeScanner'
@@ -561,13 +563,19 @@ onMounted(() => {
       </template>
     </AdminPageHeader>
 
-    <div v-if="globalError" class="admin-alert-banner danger">
+    <div v-if="globalError" class="admin-alert-banner danger" role="alert">
       <AdminIcon name="alert-triangle" :size="18" />
       <span>{{ globalError }}</span>
-      <button class="admin-alert-close" @click="globalError = ''">×</button>
+      <button type="button" class="admin-alert-close" aria-label="Tutup peringatan" @click="globalError = ''">
+        <AppIcon name="x" :size="18" />
+      </button>
     </div>
 
-    <form class="admin-form-layout" @submit.prevent="saveProduct">
+    <div v-if="loading" class="admin-panel" role="status">
+      <AppSkeleton variant="list" :count="5" />
+    </div>
+
+    <form v-show="!loading" class="admin-form-layout" @submit.prevent="saveProduct">
       <div class="admin-form-main">
         <!-- 0. Scan Barcode Cepat (Kamera, Foto, atau Alat Scanner USB/Bluetooth) -->
         <article class="admin-panel admin-form-panel barcode-assist-panel" :class="{ 'is-flash': barcodeFlash }">
@@ -1012,7 +1020,7 @@ onMounted(() => {
           </div>
 
           <!-- Min stock threshold field -->
-          <div class="admin-standard-variant" style="margin-top: 18px; border-top: 1px dashed var(--admin-border, #F0DEDB); padding-top: 16px;">
+          <div class="admin-standard-variant admin-min-stock-wrap">
             <label class="admin-field">
               Batas Minimum Stok (Peringatan Restock)
               <input
@@ -1179,349 +1187,424 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.admin-alert-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border-radius: var(--admin-radius-input, 12px);
-  margin-bottom: 20px;
-  font-size: 0.92rem;
-  font-weight: 500;
-}
-.admin-alert-banner.danger {
-  background-color: #FDF1F2;
-  color: #C53030;
-  border: 1px solid #F8D7DA;
-}
 .admin-alert-close {
-  margin-left: auto;
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: inherit;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
+
 .admin-section-divider {
   height: 1px;
-  background-color: var(--admin-border, #F0DEDB);
-  margin: 16px 0;
+  background-color: var(--c-border);
+  margin: var(--s-4) 0;
 }
+
 .admin-error-text {
-  color: var(--admin-danger, #C53030);
-  font-size: 0.85rem;
+  color: var(--c-danger);
+  font-size: var(--fs-13);
   margin-top: 4px;
   display: block;
 }
+
 .admin-hint-text {
-  color: var(--admin-text-muted, #8A6F76);
-  font-size: 0.82rem;
+  color: var(--c-text-2);
+  font-size: var(--fs-13);
   margin-top: 4px;
   display: block;
 }
-.admin-warning-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  background-color: #FEF7ED;
-  color: #8C5311;
-  border: 1px solid #F6D6A8;
-  padding: 12px 16px;
-  border-radius: var(--admin-radius-input, 12px);
-  font-size: 0.88rem;
-  margin-top: 12px;
-  line-height: 1.4;
+
+.admin-min-stock-wrap {
+  margin-top: var(--s-4);
+  border-top: 1px dashed var(--c-border);
+  padding-top: var(--s-4);
 }
+
 .admin-profit-hint {
-  font-size: 0.9rem;
-  color: #2E8B6A;
+  font-size: var(--fs-13);
+  color: var(--c-success);
   margin-top: 6px;
 }
+
 .admin-variant-row {
   display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  margin-bottom: 12px;
+  flex-direction: column;
+  gap: var(--s-3);
+  align-items: stretch;
+  margin-bottom: var(--s-3);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px dashed var(--c-border);
 }
-.variant-name-field {
-  flex: 3;
-}
+
+.variant-name-field,
 .variant-stock-field {
-  flex: 1;
+  min-width: 0;
 }
+
 .remove-variant-btn {
-  margin-bottom: 8px;
+  align-self: flex-end;
 }
+
+@media (min-width: 480px) {
+  .admin-variant-row {
+    flex-direction: row;
+    align-items: flex-end;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .variant-name-field {
+    flex: 3;
+  }
+
+  .variant-stock-field {
+    flex: 1;
+  }
+
+  .remove-variant-btn {
+    margin-bottom: 2px;
+  }
+}
+
 .add-variant-btn {
-  margin-top: 10px;
+  margin-top: var(--s-2);
 }
+
 .admin-photos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
 }
+
 .admin-photo-card {
   position: relative;
-  border-radius: var(--admin-radius-input, 12px);
-  border: 1px solid var(--admin-border, #F0DEDB);
-  padding: 8px;
-  background-color: #FFFFFF;
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  padding: var(--s-2);
+  background-color: var(--c-surface);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s-2);
 }
+
 .admin-photo-card.is-primary-card {
-  border-color: var(--admin-primary, #EBA9B8);
-  box-shadow: 0 0 0 2px var(--admin-primary, #EBA9B8);
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 2px var(--c-primary-soft);
 }
+
 .card-thumb {
   width: 100%;
-  height: 110px;
+  height: 112px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
 }
+
 .card-badges {
-  min-height: 20px;
+  min-height: 22px;
 }
+
 .badge-primary {
-  font-size: 0.72rem;
-  background-color: var(--admin-accent, #9C4A63);
-  color: #FFFFFF;
-  padding: 2px 6px;
-  border-radius: 4px;
+  display: inline-block;
+  font-size: var(--fs-12);
+  background-color: var(--c-primary);
+  color: var(--c-on-primary);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
   font-weight: 600;
 }
+
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px;
 }
+
 .btn-card-action {
-  font-size: 0.75rem;
+  min-height: 36px;
+  font-size: var(--fs-12);
+  font-weight: 600;
   background: transparent;
-  border: 1px solid var(--admin-border, #F0DEDB);
-  border-radius: 6px;
-  padding: 3px 6px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
   cursor: pointer;
-  color: var(--admin-text, #4A2C35);
+  color: var(--c-text);
 }
+
+.btn-card-action:focus-visible,
+.usb-scanner-toggle:focus-within,
+.barcode-input-group input:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
 .btn-card-action.danger {
-  color: var(--admin-danger, #C53030);
-  border-color: #F8D7DA;
+  color: var(--c-danger);
+  border-color: color-mix(in srgb, var(--c-danger) 30%, transparent);
 }
+
 .admin-upload-zone {
-  border: 2px dashed var(--admin-border, #F0DEDB);
-  border-radius: var(--admin-radius-card, 20px);
-  padding: 24px;
+  border: 2px dashed var(--c-border);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  color: var(--admin-text-muted, #8A6F76);
+  gap: var(--s-3);
+  color: var(--c-text-2);
 }
+
 .upload-trigger {
   cursor: pointer;
 }
+
 .is-invalid {
-  border-color: var(--admin-danger, #C53030) !important;
+  border-color: var(--c-danger);
 }
+
 .barcode-assist-panel {
-  border-color: #e9cdd3;
-  background: linear-gradient(180deg, #fffdfb 0%, #fff7f8 100%);
-  transition: border-color 0.25s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+  border-color: var(--c-border);
+  background: linear-gradient(180deg, var(--c-surface) 0%, var(--c-surface-2) 100%);
+  transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
 }
+
 .barcode-assist-panel.is-flash {
-  border-color: #2e8b6a;
-  box-shadow: 0 0 0 3px rgba(46, 139, 106, 0.16);
+  border-color: var(--c-success);
+  box-shadow: 0 0 0 3px rgb(47 122 85 / 0.16);
 }
+
 .barcode-assist-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--s-3);
   flex-wrap: wrap;
 }
+
 .barcode-assist-heading h2 {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: var(--s-2);
 }
+
 .optional-tag {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: var(--fs-12);
   font-weight: 600;
-  color: #9c4a63;
-  background: #fadadd;
+  color: var(--c-primary-hover);
+  background: var(--c-primary-soft);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
+
 .usb-scanner-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid #e6cbd1;
-  background: #fff;
-  font-size: 12px;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  font-size: var(--fs-12);
   font-weight: 600;
-  color: #4a2c35;
+  color: var(--c-text);
   cursor: pointer;
   user-select: none;
 }
+
 .usb-scanner-toggle input {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
 }
+
 .usb-status-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #c7b4b9;
+  background: var(--c-text-3);
 }
+
 .usb-status-dot.active {
-  background: #2e8b6a;
-  box-shadow: 0 0 0 3px rgba(46, 139, 106, 0.18);
+  background: var(--c-success);
+  box-shadow: 0 0 0 3px rgb(47 122 85 / 0.18);
 }
+
 .barcode-controls-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s-3);
   align-items: center;
 }
+
 .barcode-input-group {
-  flex: 1 1 300px;
+  flex: 1 1 280px;
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: var(--s-2);
 }
+
 .barcode-input-group input {
   flex: 1;
   min-width: 0;
-  height: 42px;
-  padding: 0 13px;
-  border: 1px solid var(--admin-border, #e8d2d7);
-  border-radius: var(--admin-radius-input, 12px);
-  background: #fff;
-  color: var(--admin-text, #4a2c35);
-  font-family: 'Space Mono', monospace;
-  font-size: 13px;
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-16);
 }
+
 .barcode-action-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-2);
 }
+
 .barcode-result-card {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid #e8d2d7;
-  background: #fff;
+  margin-top: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--s-3);
 }
+
 .barcode-result-card.tone-success {
-  border-color: #b7dfc9;
-  background: #f2fbf6;
-  color: #1f644b;
+  border-color: color-mix(in srgb, var(--c-success) 30%, transparent);
+  background: var(--c-success-soft);
+  color: var(--c-success);
 }
+
 .barcode-result-card.tone-warning {
-  border-color: #ebd0a1;
-  background: #fffaf0;
-  color: #7c5218;
+  border-color: color-mix(in srgb, var(--c-warning) 30%, transparent);
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
 }
+
 .barcode-result-card.tone-info {
-  border-color: #e4cad1;
-  background: #fff8fa;
-  color: #5b3a44;
+  border-color: color-mix(in srgb, var(--c-info) 30%, transparent);
+  background: var(--c-info-soft);
+  color: var(--c-info);
 }
+
 .barcode-result-card.tone-danger {
-  border-color: #f0bcc4;
-  background: #fff3f5;
-  color: #9e2f44;
+  border-color: color-mix(in srgb, var(--c-danger) 30%, transparent);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
+
 .barcode-result-body {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s-3);
 }
+
 .barcode-preview-thumb {
   width: 52px;
   height: 52px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   object-fit: cover;
-  border: 1px solid rgba(74, 44, 53, 0.14);
-  background: #fff;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
   flex: 0 0 auto;
 }
+
 .barcode-result-copy strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-14);
   margin-bottom: 2px;
 }
+
 .barcode-result-copy p {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
 }
+
 .barcode-existing-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--s-2);
   flex-wrap: wrap;
-  padding-top: 8px;
-  border-top: 1px dashed rgba(124, 82, 24, 0.25);
+  padding-top: var(--s-2);
+  border-top: 1px dashed var(--c-border);
 }
+
 .barcode-existing-meta {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
+
 .barcode-existing-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s-2);
 }
+
 .sku-label-row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: var(--s-2);
 }
+
 .sku-auto-badge {
-  font-size: 10px;
+  font-size: var(--fs-12);
   font-weight: 700;
-  color: #2e8b6a;
-  background: #e6f6ee;
-  padding: 2px 7px;
-  border-radius: 999px;
+  color: var(--c-success);
+  background: var(--c-success-soft);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
 }
+
 .sku-input-row {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: var(--s-2);
   align-items: stretch;
 }
+
 .sku-input-row input {
   flex: 1;
   min-width: 0;
 }
+
 .sku-generate-btn {
   white-space: nowrap;
-  padding-inline: 12px;
+  padding-inline: var(--s-3);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
+
+@media (min-width: 480px) {
+  .barcode-input-group,
+  .sku-input-row {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
 .sku-helper-text {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
-  color: var(--admin-text-muted, #8a6f76);
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
 }
+
 .sr-only-input {
   position: absolute;
   width: 1px;

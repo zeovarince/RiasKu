@@ -1,6 +1,10 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppEmptyState from '@/components/AppEmptyState.vue'
+import AppErrorState from '@/components/AppErrorState.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSkeleton from '@/components/AppSkeleton.vue'
 import PaymentModal from '@/components/PaymentModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
@@ -24,7 +28,6 @@ const notFound = ref(false)
 const errorMessage = ref('')
 const showPaymentModal = ref(false)
 
-// Daftar Pesanan Saya (Pelanggan Login)
 const myOrders = ref([])
 const loadingMyOrders = ref(false)
 const myOrderStatusFilter = ref('all')
@@ -51,13 +54,20 @@ function resolveStatus(target) {
 
 function formatStatusLabel(status) {
   const map = {
-    menunggu_pembayaran: 'MENUNGGU PEMBAYARAN',
-    diproses: 'DIPROSES',
-    dikirim: 'DIKIRIM',
-    selesai: 'SELESAI',
-    dibatalkan: 'DIBATALKAN',
+    menunggu_pembayaran: 'Menunggu Pembayaran',
+    diproses: 'Diproses',
+    dikirim: 'Dikirim',
+    selesai: 'Selesai',
+    dibatalkan: 'Dibatalkan',
   }
-  return map[status] || String(status || '').replaceAll('_', ' ').toUpperCase()
+  return map[status] || String(status || '').replaceAll('_', ' ')
+}
+
+function statusPillClass(status) {
+  if (status === 'selesai') return 'pill-ready'
+  if (status === 'dikirim' || status === 'diproses') return 'pill-info'
+  if (status === 'dibatalkan') return 'pill-empty'
+  return 'pill-preorder'
 }
 
 const effectiveStatus = computed(() => resolveStatus(order.value))
@@ -109,6 +119,14 @@ const orderTimelineStep = computed(() => {
   return 2
 })
 
+const timelineSteps = computed(() => [
+  { num: 1, label: 'Pesanan Dibuat' },
+  { num: 2, label: isCod.value ? 'Konfirmasi COD' : 'Pembayaran' },
+  { num: 3, label: 'Sedang Diproses' },
+  { num: 4, label: 'Pengiriman' },
+  { num: 5, label: 'Selesai' },
+])
+
 const cancellationNote = computed(() => {
   const logs = order.value?.status_logs || []
   const cancelLog = [...logs].reverse().find((l) => l.to_status === 'dibatalkan')
@@ -119,13 +137,13 @@ function formatDateTime(isoString) {
   if (!isoString) return '-'
   try {
     const d = new Date(isoString)
-    return d.toLocaleDateString('id-ID', {
+    return new Intl.DateTimeFormat('id-ID', {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    })
+    }).format(d)
   } catch {
     return isoString
   }
@@ -203,7 +221,7 @@ async function openPaymentModal() {
       order.value = { ...order.value, payment: freshPayment }
     }
   } catch {
-    // Tetap buka modal dengan data pembayaran yang tersedia
+    // Tetap buka modal
   } finally {
     isOpeningPayment.value = false
     if (order.value?.payment) {
@@ -282,7 +300,7 @@ async function copyTrackingNumber() {
   if (!order.value?.tracking_number) return
   try {
     await navigator.clipboard.writeText(order.value.tracking_number)
-    copyResiFeedback.value = 'Nomor resi disalin!'
+    copyResiFeedback.value = 'Nomor resi disalin'
     setTimeout(() => { copyResiFeedback.value = '' }, 2000)
   } catch {
     copyResiFeedback.value = order.value.tracking_number
@@ -312,18 +330,15 @@ watch(isCustomerLoggedIn, (loggedIn) => {
 
 <template>
   <section class="page-container inner-page narrow-page order-track-page">
-    <header class="order-track-header">
-      <span class="eyebrow-badge">PELACAKAN PESANAN</span>
-      <h1 class="page-title">Cek Status Pesanan</h1>
-      <p class="page-subtitle">Lacak progres pengemasan, nomor resi pengiriman, dan rincian pembayaran pesanan RiasKu Anda.</p>
-    </header>
+    <h1 class="page-title">Cek Status Pesanan</h1>
+    <p class="page-subtitle">Lacak progres pengemasan, nomor resi pengiriman, dan rincian pembayaran pesanan RiasKu Anda.</p>
 
-    <!-- Daftar Pesanan Saya (khusus pelanggan yang sedang login) -->
+    <!-- Daftar Pesanan Saya (khusus pelanggan yang login) -->
     <div v-if="isCustomerLoggedIn" class="surface-card my-orders-card">
       <div class="my-orders-header">
         <div>
           <h2>Pesanan Saya</h2>
-          <small>Klik salah satu pesanan untuk melihat rincian &amp; nomor resi.</small>
+          <p class="my-orders-hint">Pilih pesanan untuk melihat detail &amp; nomor resi.</p>
         </div>
         <select v-model="myOrderStatusFilter" class="form-control my-orders-filter" aria-label="Filter status pesanan saya">
           <option value="all">Semua Status</option>
@@ -335,10 +350,15 @@ watch(isCustomerLoggedIn, (loggedIn) => {
         </select>
       </div>
 
-      <div v-if="loadingMyOrders" class="my-orders-empty">Memuat riwayat pesanan Anda...</div>
-      <div v-else-if="!filteredMyOrders.length" class="my-orders-empty">
-        Belum ada pesanan{{ myOrderStatusFilter !== 'all' ? ' untuk status ini' : '' }}.
-      </div>
+      <AppSkeleton v-if="loadingMyOrders" variant="list" :count="2" />
+      <AppEmptyState
+        v-else-if="!filteredMyOrders.length"
+        icon="receipt"
+        title="Belum ada pesanan"
+        :description="myOrderStatusFilter !== 'all' ? 'Tidak ada pesanan dengan status ini.' : 'Anda belum memiliki riwayat pesanan.'"
+        action-label="Lihat katalog"
+        action-to="/products"
+      />
       <div v-else class="my-orders-list">
         <button
           v-for="item in filteredMyOrders"
@@ -348,11 +368,11 @@ watch(isCustomerLoggedIn, (loggedIn) => {
           :class="{ active: order?.order_code === item.order_code }"
           @click="searchOrder(item.order_code)"
         >
-          <div>
-            <strong>{{ item.order_code }}</strong>
-            <small>{{ formatDateTime(item.created_at) }} · {{ formatRupiah(item.total_amount ?? item.total ?? 0) }}</small>
+          <div class="my-order-copy">
+            <strong class="tabular-nums">{{ item.order_code }}</strong>
+            <span class="tabular-nums">{{ formatDateTime(item.created_at) }} · {{ formatRupiah(item.total_amount ?? item.total ?? 0) }}</span>
           </div>
-          <span class="badge-status" :class="`status-${resolveStatus(item)}`">
+          <span class="stock-pill" :class="statusPillClass(resolveStatus(item))">
             {{ formatStatusLabel(resolveStatus(item)) }}
           </span>
         </button>
@@ -361,106 +381,89 @@ watch(isCustomerLoggedIn, (loggedIn) => {
 
     <!-- Form Pencarian Kode Pesanan -->
     <form class="surface-card track-form" @submit.prevent="searchOrder()">
-      <div class="search-input-group">
-        <label for="orderCode">Cari Berdasarkan Kode Pesanan</label>
-        <div class="input-with-button">
-          <input
-            id="orderCode"
-            v-model="orderCodeInput"
-            class="form-control"
-            placeholder="Contoh: RSK-20261121-ABC12"
-            required
-          />
-          <button class="button button-primary" type="submit" :disabled="isLoading">
-            {{ isLoading ? 'Mencari...' : 'Cari Pesanan' }}
-          </button>
-        </div>
+      <label for="orderCode" class="track-label">Cari Berdasarkan Kode Pesanan</label>
+      <div class="input-with-button">
+        <input
+          id="orderCode"
+          v-model="orderCodeInput"
+          class="form-control tabular-nums"
+          placeholder="Contoh: RSK-20261121-ABC12"
+          required
+        />
+        <button class="button button-primary" type="submit" :disabled="isLoading">
+          <AppIcon name="search" :size="17" />
+          <span>{{ isLoading ? 'Mencari…' : 'Cari Pesanan' }}</span>
+        </button>
       </div>
     </form>
 
-    <!-- Pesan Loading -->
-    <div v-if="isLoading" class="loading-state">
-      <div class="spinner"></div>
-      <p>Sedang memuat data pelacakan pesanan...</p>
-    </div>
+    <AppSkeleton v-if="isLoading" variant="list" :count="3" />
 
-    <!-- Alert Not Found -->
-    <div v-else-if="notFound" class="notice-message notice-error">
-      ⚠️ Pesanan dengan kode <strong>"{{ orderCodeInput }}"</strong> tidak ditemukan.
-      Mohon periksa kembali huruf dan nomor pada kode pesanan Anda.
-    </div>
+    <AppEmptyState
+      v-else-if="notFound"
+      icon="search"
+      title="Pesanan tidak ditemukan"
+      :description="`Pesanan dengan kode ${orderCodeInput} tidak ditemukan. Periksa kembali huruf dan angka kode pesanan Anda.`"
+    />
 
-    <!-- Alert Error Lainnya -->
-    <div v-else-if="errorMessage" class="notice-message notice-error">
-      ⚠️ {{ errorMessage }}
-    </div>
+    <AppErrorState
+      v-else-if="errorMessage"
+      title="Gagal memuat pesanan"
+      :message="errorMessage"
+      @retry="searchOrder()"
+    />
 
-    <!-- Hasil Detail Pesanan -->
-    <div v-else-if="order" class="order-detail-card surface-card">
+    <!-- Detail Pesanan -->
+    <div v-else-if="order" class="surface-card order-detail-card">
       <header class="order-card-header">
-        <div>
-          <span class="order-code-badge">{{ order.order_code }}</span>
-          <span v-if="order.has_preorder_items" class="po-order-tag">
-            Pre-Order{{ order.preorder_estimate_days ? ` · Est. ${order.preorder_estimate_days} hari` : '' }}
-          </span>
-          <span class="order-date-text">Dibuat pada: {{ formatDateTime(order.created_at) }}</span>
+        <div class="order-head-left">
+          <div class="order-code-row">
+            <strong class="order-code-badge tabular-nums">{{ order.order_code }}</strong>
+            <span v-if="order.has_preorder_items" class="stock-pill pill-preorder">
+              Pre-Order{{ order.preorder_estimate_days ? ` · Est. ${order.preorder_estimate_days} hari` : '' }}
+            </span>
+          </div>
+          <span class="order-date-text">Dibuat pada {{ formatDateTime(order.created_at) }}</span>
         </div>
-        <div class="status-badge-wrap">
-          <span class="badge-status" :class="`status-${effectiveStatus}`">
-            {{ formatStatusLabel(effectiveStatus) }}
-          </span>
-        </div>
+        <span class="stock-pill" :class="statusPillClass(effectiveStatus)">
+          {{ formatStatusLabel(effectiveStatus) }}
+        </span>
       </header>
 
-      <div v-if="completeFeedback" class="paid-helper-alert" style="margin-top: 1rem;">
-        ✓ {{ completeFeedback }}
+      <div v-if="completeFeedback" class="notice-message notice-success feedback-alert" role="status">
+        <AppIcon name="check-circle" :size="18" />
+        <span>{{ completeFeedback }}</span>
       </div>
 
-      <!-- Banner Pembatalan Eksplisit -->
-      <div v-if="effectiveStatus === 'dibatalkan'" class="cancelled-order-banner">
-        <strong>✕ Pesanan Dibatalkan</strong>
+      <!-- Banner Pembatalan -->
+      <div v-if="effectiveStatus === 'dibatalkan'" class="cancelled-order-banner" role="note">
+        <strong>
+          <AppIcon name="x-circle" :size="18" />
+          <span>Pesanan Dibatalkan</span>
+        </strong>
         <p>{{ cancellationNote }}</p>
       </div>
 
-      <!-- Timeline Progres Pesanan -->
-      <div v-else class="tracking-timeline-box">
-        <div class="timeline-steps">
-          <div class="step-item" :class="{ completed: orderTimelineStep >= 1 }">
-            <span class="step-dot">1</span>
-            <span class="step-label">Pesanan Dibuat</span>
-          </div>
+      <!-- Stepper Progres (Vertikal di HP, Horizontal di Desktop >= 768px) -->
+      <ol v-else class="tracking-stepper" aria-label="Progres pesanan">
+        <li
+          v-for="step in timelineSteps"
+          :key="step.num"
+          class="stepper-item"
+          :class="{
+            completed: orderTimelineStep >= step.num,
+            current: orderTimelineStep === step.num,
+          }"
+        >
+          <span class="step-dot tabular-nums">
+            <AppIcon v-if="orderTimelineStep > step.num" name="check" :size="15" />
+            <span v-else>{{ step.num }}</span>
+          </span>
+          <span class="step-label">{{ step.label }}</span>
+        </li>
+      </ol>
 
-          <div class="step-divider" :class="{ active: orderTimelineStep >= 2 }"></div>
-
-          <div class="step-item" :class="{ completed: orderTimelineStep >= 2, current: orderTimelineStep === 2 }">
-            <span class="step-dot">2</span>
-            <span class="step-label">{{ isCod ? 'Konfirmasi COD' : 'Pembayaran' }}</span>
-          </div>
-
-          <div class="step-divider" :class="{ active: orderTimelineStep >= 3 }"></div>
-
-          <div class="step-item" :class="{ completed: orderTimelineStep >= 3, current: orderTimelineStep === 3 }">
-            <span class="step-dot">3</span>
-            <span class="step-label">Sedang Diproses</span>
-          </div>
-
-          <div class="step-divider" :class="{ active: orderTimelineStep >= 4 }"></div>
-
-          <div class="step-item" :class="{ completed: orderTimelineStep >= 4, current: orderTimelineStep === 4 }">
-            <span class="step-dot">4</span>
-            <span class="step-label">Pengiriman</span>
-          </div>
-
-          <div class="step-divider" :class="{ active: orderTimelineStep >= 5 }"></div>
-
-          <div class="step-item" :class="{ completed: orderTimelineStep >= 5, current: orderTimelineStep === 5 }">
-            <span class="step-dot">5</span>
-            <span class="step-label">Selesai</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Aksi Konfirmasi Terima Paket oleh Pelanggan -->
+      <!-- Konfirmasi Terima Paket -->
       <div v-if="canCompleteOrder" class="complete-order-box">
         <p>Paket Anda berstatus <strong>Dikirim</strong>. Sudah menerima pesanan dengan baik?</p>
         <button
@@ -469,136 +472,148 @@ watch(isCustomerLoggedIn, (loggedIn) => {
           :disabled="isCompletingOrder"
           @click="handleCompleteOrder"
         >
-          {{ isCompletingOrder ? 'Memproses...' : '✓ Pesanan Sudah Diterima' }}
+          <AppIcon name="check" :size="17" />
+          <span>{{ isCompletingOrder ? 'Memproses…' : 'Pesanan Sudah Diterima' }}</span>
         </button>
       </div>
 
-      <!-- Info Pengiriman, Resi & Penerima -->
-      <section class="section-box delivery-info-box">
+      <!-- Info Pengiriman & Resi Menonjol -->
+      <section class="section-box">
         <h3>Informasi Pengiriman</h3>
         <div class="info-grid">
-          <div>
+          <div class="info-cell">
             <span class="info-label">Penerima</span>
             <strong>{{ order.customer_name || '-' }}</strong>
-            <small style="display: block; color: #6b7280;">{{ order.customer_phone }}</small>
+            <span class="info-sub tabular-nums">{{ order.customer_phone }}</span>
           </div>
-          <div>
+
+          <div class="info-cell">
             <span class="info-label">Tujuan Pengiriman</span>
-            <strong>{{ [order.shipping_district ? `Kec. ${order.shipping_district}` : '', order.shipping_city || order.destination_city, order.destination_province, order.shipping_postal_code].filter(Boolean).join(', ') || '-' }}</strong>
-            <span v-if="isCod && isSurabaya" class="badge-sub-highlight">📍 Wilayah COD Toko Surabaya</span>
+            <strong>
+              {{ [order.shipping_district ? `Kec. ${order.shipping_district}` : '', order.shipping_city || order.destination_city, order.destination_province, order.shipping_postal_code].filter(Boolean).join(', ') || '-' }}
+            </strong>
+            <span v-if="isCod && isSurabaya" class="stock-pill pill-info cod-zone-pill">
+              <AppIcon name="map-pin" :size="14" />
+              <span>Wilayah COD Surabaya</span>
+            </span>
           </div>
-          <div>
+
+          <div class="info-cell info-cell-wide">
             <span class="info-label">Ekspedisi &amp; Nomor Resi</span>
             <strong>{{ order.shipping_courier || (isCod ? 'Kurir Toko RiasKu Surabaya' : 'Reguler Courier') }}</strong>
-            <small v-if="order.shipping_etd" style="display: block; color: #6b7280;">Estimasi kirim: {{ order.shipping_etd }}</small>
-            <small v-if="order.weight_grams" style="display: block; color: #6b7280;">Berat paket: {{ order.weight_grams }} g</small>
-            <div v-if="order.tracking_number" class="resi-copy-row">
-              <code>{{ order.tracking_number }}</code>
-              <button type="button" class="copy-resi-btn" @click="copyTrackingNumber">Salin Resi</button>
-              <small v-if="copyResiFeedback" style="color: #16a34a;">{{ copyResiFeedback }}</small>
+            <span v-if="order.shipping_etd" class="info-sub">Estimasi kirim: {{ order.shipping_etd }}</span>
+            <span v-if="order.weight_grams" class="info-sub tabular-nums">Berat paket: {{ order.weight_grams }} g</span>
+
+            <div v-if="order.tracking_number" class="resi-highlight-box">
+              <div class="resi-copy-meta">
+                <span class="resi-caption">Nomor Resi</span>
+                <code class="resi-code tabular-nums">{{ order.tracking_number }}</code>
+              </div>
+              <button type="button" class="button button-outline button-sm" @click="copyTrackingNumber">
+                <AppIcon name="copy" :size="16" />
+                <span>{{ copyResiFeedback || 'Salin Resi' }}</span>
+              </button>
             </div>
-            <small v-else style="display: block; color: #6b7280;">
-              {{ isCod ? 'Pengiriman kurir toko' : 'Nomor resi menyusul saat dikirim' }}
-            </small>
+            <span v-else class="info-sub">
+              {{ isCod ? 'Pengiriman langsung oleh kurir toko' : 'Nomor resi akan tampil saat pesanan dikirim' }}
+            </span>
           </div>
         </div>
       </section>
 
-      <!-- Status Pembayaran (PPL-19 & PPL-20) -->
-      <section class="section-box payment-status-box">
+      <!-- Status Pembayaran -->
+      <section class="section-box">
         <div class="payment-box-header">
           <div>
             <h3>Status Pembayaran</h3>
-            <p v-if="isCod" class="method-sub">Metode: <strong>Cash on Delivery (COD Surabaya)</strong></p>
-            <p v-else class="method-sub">Metode: <strong>Online ({{ (order.payment_channel || 'Midtrans').toUpperCase() }})</strong></p>
+            <p class="method-sub">
+              Metode:
+              <strong>{{ isCod ? 'Cash on Delivery (COD Surabaya)' : `Online (${(order.payment_channel || 'Midtrans').toUpperCase()})` }}</strong>
+            </p>
           </div>
           <span
-            class="payment-pill"
-            :class="{
-              'pill-paid': isPaid,
-              'pill-pending': !isPaid && effectiveStatus !== 'dibatalkan',
-              'pill-cancelled': effectiveStatus === 'dibatalkan' || order.payment_status === 'batal' || order.payment_status === 'kadaluarsa'
-            }"
+            class="stock-pill"
+            :class="isPaid ? 'pill-ready' : (effectiveStatus === 'dibatalkan' || order.payment_status === 'batal' || order.payment_status === 'kadaluarsa' ? 'pill-empty' : 'pill-preorder')"
           >
-            {{ isPaid ? '✓ LUNAS / SETTLEMENT' : (effectiveStatus === 'dibatalkan' ? 'DIBATALKAN' : (isCod ? 'MENUNGGU KURIR (BAYAR DI TEMPAT)' : 'MENUNGGU PEMBAYARAN')) }}
+            {{ isPaid ? 'Lunas' : (effectiveStatus === 'dibatalkan' ? 'Dibatalkan' : (isCod ? 'Bayar di Tempat (COD)' : 'Menunggu Pembayaran')) }}
           </span>
         </div>
 
-        <div v-if="effectiveStatus === 'dibatalkan'" class="cod-helper-alert" style="background: #fef2f2; border-color: #fecaca; color: #991b1b;">
-          <p style="margin: 0;">Transaksi telah dibatalkan. Tidak ada tagihan pembayaran yang aktif untuk pesanan ini.</p>
+        <div v-if="effectiveStatus === 'dibatalkan'" class="helper-alert helper-alert-danger">
+          <p>Transaksi telah dibatalkan. Tidak ada tagihan pembayaran yang aktif untuk pesanan ini.</p>
         </div>
 
-        <div v-else-if="isCod && !isPaid" class="cod-helper-alert">
+        <div v-else-if="isCod && !isPaid" class="helper-alert helper-alert-info">
+          <AppIcon name="map-pin" :size="18" />
           <p>
-            📍 <strong>Instruksi COD Surabaya:</strong> Pesanan Anda akan dikirim langsung oleh kurir toko RiasKu.
-            Harap siapkan uang tunai pas sebesar <strong>{{ formatRupiah(totalAmount) }}</strong> saat serah terima paket di lokasi.
+            <strong>Instruksi COD Surabaya:</strong> Pesanan dikirim oleh kurir toko RiasKu. Siapkan uang pas
+            <strong class="tabular-nums">{{ formatRupiah(totalAmount) }}</strong> saat serah terima paket.
           </p>
         </div>
 
-        <div v-else-if="!isPaid && effectiveStatus === 'menunggu_pembayaran'" class="online-helper-alert">
-          <p>
-            Pembayaran Anda belum terkonfirmasi. Silakan selesaikan pembayaran melalui channel yang Anda pilih agar pesanan segera diproses.
-          </p>
-          <div v-if="isOrderOwner" class="online-action-row" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;">
+        <div v-else-if="!isPaid && effectiveStatus === 'menunggu_pembayaran'" class="helper-alert helper-alert-warning">
+          <p>Pembayaran Anda belum terkonfirmasi. Selesaikan pembayaran agar pesanan segera diproses.</p>
+          <div v-if="isOrderOwner" class="online-action-row">
             <button
               v-if="order.payment"
-              class="button button-primary button-reopen-pay"
+              class="button button-primary"
               type="button"
               :disabled="isOpeningPayment"
               @click="openPaymentModal"
             >
-              {{ isOpeningPayment ? 'Memuat Instruksi...' : '💳 Buka Instruksi Pembayaran Midtrans' }}
+              <AppIcon name="credit-card" :size="17" />
+              <span>{{ isOpeningPayment ? 'Memuat Instruksi…' : 'Buka Instruksi Pembayaran' }}</span>
             </button>
             <button
               class="button button-outline"
               type="button"
               :disabled="isSyncing"
-              style="padding: 0.6rem 1rem; font-size: 0.85rem;"
               @click="handleSyncLiveStatus"
             >
-              {{ isSyncing ? 'Memeriksa Midtrans...' : '🔄 Cek Status Midtrans' }}
+              <AppIcon name="refresh" :size="17" />
+              <span>{{ isSyncing ? 'Memeriksa…' : 'Cek Status Midtrans' }}</span>
             </button>
             <button
-              class="button button-outline"
+              class="button button-danger-outline"
               type="button"
               :disabled="isCancellingOrder"
-              style="padding: 0.6rem 1rem; font-size: 0.85rem; color: #b91c1c; border-color: #fecaca;"
               @click="handleCancelOrder"
             >
-              {{ isCancellingOrder ? 'Membatalkan...' : '✕ Batalkan Pesanan' }}
+              {{ isCancellingOrder ? 'Membatalkan…' : 'Batalkan Pesanan' }}
             </button>
           </div>
-          <p v-else style="font-size: 0.82rem; margin-top: 0.65rem; color: #6b7280;">
-            Masuk dengan akun pemilik pesanan untuk membuka instruksi pembayaran Midtrans atau memeriksa status pembayaran.
+          <p v-else class="owner-hint">
+            Masuk dengan akun pemilik pesanan untuk membuka instruksi pembayaran atau memeriksa status.
           </p>
-          <p v-if="syncFeedback" class="sync-feedback-text" style="font-size: 0.8rem; margin-top: 0.5rem; color: #166534; font-weight: 600;">
-            {{ syncFeedback }}
-          </p>
+          <p v-if="syncFeedback" class="sync-feedback" role="status">{{ syncFeedback }}</p>
         </div>
 
-        <div v-else-if="isPaid" class="paid-helper-alert">
-          <p>✓ Pembayaran telah diterima dan terverifikasi. Pesanan sedang dilanjutkan sesuai status terkini.</p>
+        <div v-else-if="isPaid" class="helper-alert helper-alert-success">
+          <AppIcon name="check-circle" :size="18" />
+          <p>Pembayaran telah diterima dan terverifikasi. Pesanan dilanjutkan sesuai status terkini.</p>
         </div>
       </section>
 
-      <!-- Rincian Produk Pesanan -->
-      <section class="section-box items-list-box">
+      <!-- Rincian Produk -->
+      <section class="section-box">
         <h3>Daftar Produk Pesanan</h3>
         <div class="items-table">
           <div v-for="item in order.items" :key="item.id" class="item-row">
             <div class="item-details">
               <strong>{{ item.product_name || item.produk?.name || 'Produk RiasKu' }}</strong>
-              <small v-if="item.variant_name || item.varian?.name">
+              <span v-if="item.variant_name || item.varian?.name" class="item-meta">
                 Varian: {{ item.variant_name || item.varian?.name }}
-              </small>
-              <span v-if="item.is_preorder" class="po-order-tag" style="width: fit-content; margin-left: 0; margin-top: 2px;">
+              </span>
+              <span v-if="item.is_preorder" class="stock-pill pill-preorder item-po-badge">
                 Pre-Order{{ item.preorder_estimate_days ? ` · Est. ${item.preorder_estimate_days} hari` : '' }}
               </span>
-              <small class="item-qty-tag">Jumlah: {{ item.quantity }} pcs</small>
+              <span class="item-meta tabular-nums">Jumlah: {{ item.quantity }} pcs</span>
             </div>
             <div class="item-price-calc">
-              <span class="unit-price">{{ formatRupiah(item.unit_price ?? 0) }} × {{ item.quantity }}</span>
-              <strong class="subtotal-price">{{ formatRupiah(item.subtotal ?? item.line_total ?? ((item.unit_price ?? 0) * item.quantity)) }}</strong>
+              <span class="unit-price tabular-nums">{{ formatRupiah(item.unit_price ?? 0) }} × {{ item.quantity }}</span>
+              <strong class="subtotal-price tabular-nums">
+                {{ formatRupiah(item.subtotal ?? item.line_total ?? ((item.unit_price ?? 0) * item.quantity)) }}
+              </strong>
             </div>
           </div>
         </div>
@@ -606,38 +621,44 @@ watch(isCustomerLoggedIn, (loggedIn) => {
         <div class="total-breakdown">
           <div class="breakdown-row">
             <span>Subtotal Produk</span>
-            <span>{{ formatRupiah(totalProductAmount) }}</span>
+            <span class="tabular-nums">{{ formatRupiah(totalProductAmount) }}</span>
           </div>
           <div class="breakdown-row">
             <span>Biaya Pengiriman</span>
-            <span v-if="shippingCost > 0">{{ formatRupiah(shippingCost) }}</span>
-            <span v-else class="free-text">GRATIS (Promo / COD Surabaya)</span>
+            <span v-if="shippingCost > 0" class="tabular-nums">{{ formatRupiah(shippingCost) }}</span>
+            <span v-else class="free-text">GRATIS (COD Surabaya)</span>
           </div>
           <div class="breakdown-row total-grand">
             <strong>Total Tagihan</strong>
-            <strong class="total-amount">{{ formatRupiah(totalAmount) }}</strong>
+            <strong class="total-amount tabular-nums">{{ formatRupiah(totalAmount) }}</strong>
           </div>
         </div>
       </section>
 
-      <!-- Riwayat Log Status -->
+      <!-- Riwayat Log Ringkas -->
       <section v-if="order.status_logs?.length" class="section-box">
-        <h3>Riwayat Aktivitas Pesanan</h3>
+        <h3>Riwayat Aktivitas</h3>
         <div class="track-logs-list">
           <div v-for="log in order.status_logs" :key="log.id" class="track-log-item">
-            <span class="badge-status" :class="`status-${log.to_status}`">
+            <span class="stock-pill" :class="statusPillClass(log.to_status)">
               {{ formatStatusLabel(log.to_status) }}
             </span>
             <div class="track-log-copy">
               <strong>{{ log.note }}</strong>
-              <small>{{ formatDateTime(log.created_at) }}<template v-if="log.tracking_number"> · Resi: {{ log.tracking_number }}</template></small>
+              <span>
+                {{ formatDateTime(log.created_at) }}
+                <template v-if="log.tracking_number"> · Resi: <span class="tabular-nums">{{ log.tracking_number }}</span></template>
+              </span>
             </div>
           </div>
         </div>
       </section>
 
       <div class="back-link-wrap">
-        <RouterLink to="/products" class="text-link">← Belanja Produk Lainnya</RouterLink>
+        <RouterLink to="/products" class="text-link">
+          <AppIcon name="arrow-left" :size="16" />
+          <span>Belanja Produk Lainnya</span>
+        </RouterLink>
       </div>
     </div>
 
@@ -653,570 +674,577 @@ watch(isCustomerLoggedIn, (loggedIn) => {
 
 <style scoped>
 .order-track-page {
-  max-width: 780px;
-  margin: 0 auto;
-  padding: 2rem 1rem 4rem;
-}
-
-.order-track-header {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.order-track-header .page-subtitle {
-  margin-left: auto;
-  margin-right: auto;
+  gap: var(--s-4);
 }
 
 .my-orders-card {
-  margin-top: 1.25rem;
-  padding: 1.25rem 1.5rem;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
 }
 
 .my-orders-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.9rem;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+@media (min-width: 768px) {
+  .my-orders-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
 
 .my-orders-header h2 {
-  font-size: 1rem;
   margin: 0;
-  color: #1f2937;
+  font-family: var(--font-display);
+  font-size: var(--fs-20);
+  color: var(--c-text);
 }
 
-.my-orders-header small {
-  font-size: 0.78rem;
-  color: #6b7280;
+.my-orders-hint {
+  margin: 2px 0 0;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .my-orders-filter {
-  max-width: 210px;
-  font-size: 0.85rem;
+  width: 100%;
 }
 
-.my-orders-empty {
-  padding: 0.85rem 0;
-  color: #6b7280;
-  font-size: 0.85rem;
+@media (min-width: 768px) {
+  .my-orders-filter {
+    width: auto;
+    min-width: 210px;
+  }
 }
 
 .my-orders-list {
-  display: grid;
-  gap: 0.6rem;
-  max-height: 240px;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
 }
 
 .my-order-pill {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
   width: 100%;
+  min-height: 56px;
+  padding: var(--s-3) var(--s-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
   text-align: left;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fafafa;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
 }
 
 .my-order-pill:hover,
 .my-order-pill.active {
-  border-color: #8b5cf6;
-  background: #f5f3ff;
+  border-color: var(--c-primary);
+  background: var(--c-surface-2);
 }
 
-.my-order-pill strong {
-  display: block;
-  font-size: 0.875rem;
-  color: #111827;
+.my-order-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.my-order-pill small {
-  display: block;
-  font-size: 0.75rem;
-  color: #6b7280;
+.my-order-copy strong {
+  font-size: var(--fs-14);
+  color: var(--c-text);
+}
+
+.my-order-copy span {
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .track-form {
-  width: 100%;
-  max-width: 100%;
-  margin: 1.25rem auto 0;
-  padding: 1.5rem;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
 }
 
-.search-input-group label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  color: #374151;
+.track-label {
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--c-text);
 }
 
 .input-with-button {
   display: flex;
-  gap: 0.75rem;
-}
-
-.input-with-button input {
-  flex: 1;
-}
-
-.loading-state {
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem 1rem;
-  color: #6b7280;
-  gap: 0.75rem;
+  gap: var(--s-2);
 }
 
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #f3f4f6;
-  border-top-color: #8b5cf6;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+@media (min-width: 480px) {
+  .input-with-button {
+    flex-direction: row;
+  }
+  .input-with-button input {
+    flex: 1 1 auto;
+  }
 }
 
 .order-detail-card {
-  margin-top: 1.75rem;
-  padding: 1.75rem;
-  border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
 }
 
 .order-card-header {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid #f3f4f6;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.order-code-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
 }
 
 .order-code-badge {
-  display: inline-block;
-  background: #f5f3ff;
-  color: #7c3aed;
-  font-weight: 700;
-  font-size: 1.125rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid #ddd6fe;
-}
-
-.po-order-tag {
-  display: inline-block;
-  margin-left: 0.5rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: var(--fs-20);
+  color: var(--c-text);
 }
 
 .order-date-text {
   display: block;
-  font-size: 0.8125rem;
-  color: #6b7280;
-  margin-top: 0.35rem;
+  margin-top: 4px;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
-.badge-status {
-  display: inline-block;
-  padding: 0.35rem 0.85rem;
-  border-radius: 9999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+.feedback-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
 }
-.status-menunggu_pembayaran { background: #fef3c7; color: #b45309; }
-.status-diproses { background: #ede9fe; color: #6d28d9; }
-.status-dikirim { background: #e0f2fe; color: #0369a1; }
-.status-selesai { background: #dcfce7; color: #15803d; }
-.status-dibatalkan { background: #fee2e2; color: #b91c1c; }
 
 .cancelled-order-banner {
-  margin: 1.25rem 0;
-  padding: 1rem 1.25rem;
-  border-radius: 10px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.cancelled-order-banner strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-16);
 }
 
 .cancelled-order-banner p {
-  margin: 0.35rem 0 0;
-  font-size: 0.85rem;
+  margin: var(--s-1) 0 0;
+  font-size: var(--fs-14);
+}
+
+/* Stepper: vertikal di HP, horizontal di tablet/desktop */
+.tracking-stepper {
+  list-style: none;
+  margin: 0;
+  padding: var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--c-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.stepper-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--c-text-2);
+  font-size: var(--fs-14);
+  font-weight: 500;
+}
+
+.stepper-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 32px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--c-border);
+}
+
+.stepper-item.completed:not(:last-child)::after {
+  background: var(--c-primary);
+}
+
+.step-dot {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.stepper-item.completed .step-dot {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+
+.stepper-item.current .step-label,
+.stepper-item.completed .step-label {
+  color: var(--c-text);
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .tracking-stepper {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .stepper-item {
+    flex: 1 1 0;
+    flex-direction: column;
+    text-align: center;
+    gap: var(--s-2);
+  }
+  .stepper-item:not(:last-child)::after {
+    left: calc(50% + 20px);
+    right: calc(-50% + 20px);
+    top: 15px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
 }
 
 .complete-order-box {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin: 1rem 0;
-  padding: 1rem 1.25rem;
-  border-radius: 10px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-  font-size: 0.85rem;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+
+@media (min-width: 768px) {
+  .complete-order-box {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
 
 .complete-order-box p {
   margin: 0;
-}
-
-.resi-copy-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.35rem;
-}
-
-.resi-copy-row code {
-  background: #f3f4f6;
-  padding: 0.2rem 0.5rem;
-  border-radius: 5px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #1f2937;
-}
-
-.copy-resi-btn {
-  border: 1px solid #ddd6fe;
-  background: #f5f3ff;
-  color: #6d28d9;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-/* Timeline */
-.tracking-timeline-box {
-  margin: 1.5rem 0;
-  padding: 1.25rem 0.5rem;
-  background: #fafafa;
-  border-radius: 10px;
-}
-
-.timeline-steps {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.step-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: 75px;
-}
-
-.step-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #e5e7eb;
-  color: #6b7280;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 0.75rem;
-  margin-bottom: 0.35rem;
-}
-
-.step-item.completed .step-dot {
-  background: #16a34a;
-  color: #ffffff;
-}
-
-.step-item.current .step-dot {
-  background: #7c3aed;
-  color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
-}
-
-.step-label {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: #6b7280;
-}
-
-.step-item.completed .step-label,
-.step-item.current .step-label {
-  color: #111827;
-}
-
-.step-divider {
-  flex: 1;
-  height: 3px;
-  background: #e5e7eb;
-  margin: 0 4px 18px;
-}
-
-.step-divider.active {
-  background: #16a34a;
+  font-size: var(--fs-14);
 }
 
 .section-box {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--c-border);
 }
 
 .section-box h3 {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #1f2937;
-  margin-bottom: 0.75rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-18);
+  color: var(--c-text);
 }
 
 .info-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
+  grid-template-columns: 1fr;
+  gap: var(--s-4);
+}
+
+@media (min-width: 768px) {
+  .info-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .info-cell-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.info-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .info-label {
-  display: block;
-  font-size: 0.75rem;
-  color: #6b7280;
-  margin-bottom: 0.2rem;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
-.badge-sub-highlight {
-  display: inline-block;
-  font-size: 0.7rem;
-  background: #fef3c7;
-  color: #92400e;
-  padding: 0.15rem 0.5rem;
-  border-radius: 4px;
-  font-weight: 600;
-  margin-top: 0.25rem;
+.info-cell strong {
+  font-size: var(--fs-16);
+  color: var(--c-text);
+}
+
+.info-sub {
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
+}
+
+.cod-zone-pill {
+  width: fit-content;
+  margin-top: 2px;
+}
+
+.resi-highlight-box {
+  margin-top: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.resi-copy-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resi-caption {
+  font-size: var(--fs-12);
+  color: var(--c-text-2);
+}
+
+.resi-code {
+  font-family: var(--font-body);
+  font-size: var(--fs-18);
+  font-weight: 800;
+  color: var(--c-primary);
 }
 
 .payment-box-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-2);
 }
 
 .method-sub {
-  font-size: 0.8125rem;
-  color: #4b5563;
-  margin: 0.25rem 0 0;
+  margin: 4px 0 0;
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
 }
 
-.payment-pill {
-  font-size: 0.75rem;
+.helper-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  font-size: var(--fs-14);
+  line-height: var(--lh-normal);
+}
+
+.helper-alert p {
+  margin: 0;
+}
+
+.helper-alert-info {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.helper-alert-warning {
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+}
+
+.helper-alert-success {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+  flex-direction: row;
+  align-items: center;
+}
+
+.helper-alert-danger {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.online-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+
+.owner-hint {
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
+}
+
+.sync-feedback {
+  font-size: var(--fs-13);
   font-weight: 700;
-  padding: 0.35rem 0.85rem;
-  border-radius: 6px;
-}
-.pill-paid { background: #dcfce7; color: #166534; }
-.pill-pending { background: #fef9c3; color: #854d0e; }
-.pill-cancelled { background: #fee2e2; color: #991b1b; }
-
-.cod-helper-alert, .paid-helper-alert, .online-helper-alert {
-  margin-top: 0.85rem;
-  padding: 0.85rem 1rem;
-  border-radius: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-.cod-helper-alert {
-  background: #fefce8;
-  border: 1px solid #fef08a;
-  color: #854d0e;
-}
-
-.paid-helper-alert {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-}
-
-.online-helper-alert {
-  background: #fdf4ff;
-  border: 1px solid #f5d0fe;
-  color: #86198f;
-}
-
-.button-reopen-pay {
-  margin-top: 0.75rem;
-  font-size: 0.8125rem;
-  padding: 0.5rem 1rem;
+  color: var(--c-success);
 }
 
 .items-table {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: var(--s-3);
 }
 
 .item-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  padding: 0.65rem 0;
-  border-bottom: 1px dashed #e5e7eb;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--c-border);
 }
 
 .item-details {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 3px;
 }
 
 .item-details strong {
-  font-size: 0.875rem;
-  color: #111827;
+  font-size: var(--fs-16);
+  color: var(--c-text);
 }
 
-.item-details small {
-  font-size: 0.75rem;
-  color: #6b7280;
+.item-meta {
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
-.item-qty-tag {
-  color: #8b5cf6 !important;
-  font-weight: 600;
+.item-po-badge {
+  width: fit-content;
 }
 
 .item-price-calc {
-  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
 }
 
 .unit-price {
-  display: block;
-  font-size: 0.75rem;
-  color: #6b7280;
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .subtotal-price {
-  display: block;
-  font-size: 0.875rem;
-  color: #111827;
+  font-size: var(--fs-16);
+  color: var(--c-text);
 }
 
 .total-breakdown {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #e5e7eb;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--s-2);
 }
 
 .breakdown-row {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8125rem;
-  color: #4b5563;
+  gap: var(--s-3);
+  font-size: var(--fs-14);
+  color: var(--c-text-2);
 }
 
 .free-text {
-  color: #16a34a;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--c-success);
 }
 
 .total-grand {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #e5e7eb;
-  font-size: 1rem;
-  color: #111827;
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-16);
+  color: var(--c-text);
 }
 
 .total-amount {
-  color: #7c3aed;
-  font-size: 1.125rem;
+  font-size: var(--fs-20);
+  color: var(--c-primary);
 }
 
 .track-logs-list {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: var(--s-3);
 }
 
 .track-log-item {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 0.85rem;
-  padding: 0.65rem 0.85rem;
-  background: #fafafa;
-  border-radius: 8px;
-  border: 1px solid #f3f4f6;
+  gap: 6px;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+}
+
+@media (min-width: 768px) {
+  .track-log-item {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s-3);
+  }
+}
+
+.track-log-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .track-log-copy strong {
-  display: block;
-  font-size: 0.82rem;
-  color: #1f2937;
+  font-size: var(--fs-14);
+  color: var(--c-text);
 }
 
-.track-log-copy small {
-  display: block;
-  font-size: 0.74rem;
-  color: #6b7280;
-  margin-top: 2px;
+.track-log-copy span {
+  font-size: var(--fs-13);
+  color: var(--c-text-2);
 }
 
 .back-link-wrap {
-  margin-top: 1.5rem;
-  text-align: center;
-}
-
-@media (max-width: 640px) {
-  .my-orders-header,
-  .complete-order-box,
-  .input-with-button {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .my-orders-filter {
-    max-width: none;
-  }
-  .step-divider {
-    display: none;
-  }
-  .info-grid {
-    grid-template-columns: 1fr !important;
-    gap: 1rem;
-  }
+  padding-top: var(--s-2);
 }
 </style>

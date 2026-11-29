@@ -11,9 +11,15 @@ import AiChatPanel from '@/components/AiChatPanel.vue'
 <style scoped>
 .ai-workspace-page {
   width: 100%;
-  background: #fffdfb;
-  min-height: calc(100vh - 74px);
+  background: var(--c-bg);
+  min-height: calc(100dvh - var(--header-h) - var(--tabbar-h) - env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
+}
+
+@media (min-width: 1024px) {
+  .ai-workspace-page {
+    min-height: calc(100dvh - var(--header-h));
+  }
 }
 </style>
