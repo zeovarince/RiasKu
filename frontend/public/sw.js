@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'riasku-shell-v1'
+const SHELL_CACHE = 'riasku-shell-v2'
 const API_CACHE = 'riasku-api-public-v1'
 const ALLOWED_CACHES = [SHELL_CACHE, API_CACHE]
 
@@ -6,6 +6,8 @@ const PRECACHE_URLS = [
   '/',
   '/offline.html',
   '/manifest.webmanifest',
+  '/favicon.ico',
+  '/favicon.png',
   '/favicon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -44,7 +46,12 @@ function isPublicApiPath(pathname) {
 }
 
 function isStaticAsset(pathname) {
-  if (pathname === '/favicon.svg' || pathname === '/manifest.webmanifest') {
+  if (
+    pathname === '/favicon.ico' ||
+    pathname === '/favicon.png' ||
+    pathname === '/favicon.svg' ||
+    pathname === '/manifest.webmanifest'
+  ) {
     return true
   }
   return STATIC_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))
